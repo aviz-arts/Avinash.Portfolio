@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   dataUrlToBlob,
   isLikelyImageUrl,
+  fetchResumeBytes,
   resolvePrintableResumeAsset,
 } from './pdfPrint.ts';
 
@@ -28,17 +29,25 @@ test('dataUrlToBlob decodes base64 PDF data URI accurately', async () => {
   assert.equal(dataUrlToBlob('data:application/pdf;base64'), null);
 });
 
-test('resolvePrintableResumeAsset converts data URI PDFs to blob URLs and guards empty inputs', async () => {
+test('fetchResumeBytes and resolvePrintableResumeAsset convert data URI PDFs accurately and guard empty inputs', async () => {
   await assert.rejects(() => resolvePrintableResumeAsset(''), /No resume PDF/);
+  await assert.rejects(() => fetchResumeBytes(''), /No resume PDF/);
 
-  const base64 = Buffer.from('%PDF-1.4\n%Test', 'utf-8').toString('base64');
-  const asset = await resolvePrintableResumeAsset(`data:application/pdf;base64,${base64}`);
+  const sampleText = '%PDF-1.4\n%Test';
+  const base64 = Buffer.from(sampleText, 'utf-8').toString('base64');
+  const dataUrl = `data:application/pdf;base64,${base64}`;
+
+  const fetched = await fetchResumeBytes(dataUrl);
+  assert.equal(fetched.kind, 'pdf');
+  assert.equal(Buffer.from(fetched.bytes).toString('utf-8'), sampleText);
+
+  const asset = await resolvePrintableResumeAsset(dataUrl);
   assert.equal(asset.kind, 'pdf');
   assert.ok(asset.url.startsWith('blob:'));
   asset.revoke();
 });
 
-test('resolvePrintableResumeAsset rejects HTML 404 fallback pages when fetching /uploads paths', async () => {
+test('fetchResumeBytes rejects HTML 404 fallback pages when fetching /uploads paths', async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async () =>
     new Response('<!doctype html><html><body>SPA</body></html>', {
@@ -48,7 +57,7 @@ test('resolvePrintableResumeAsset rejects HTML 404 fallback pages when fetching 
 
   try {
     await assert.rejects(
-      () => resolvePrintableResumeAsset('/uploads/missing-resume.pdf'),
+      () => fetchResumeBytes('/uploads/missing-resume.pdf'),
       /could not be found on the server/i
     );
   } finally {

@@ -106,10 +106,19 @@ html.custom-cursor-active * {
   cursor: none !important;
 }
 
+#uploaded-resume-print-sheet {
+  display: none;
+}
+
 @media print {
   @page {
     size: auto;
     margin: 12mm 14mm;
+  }
+
+  @page uploaded-pdf-page {
+    size: auto;
+    margin: 0mm;
   }
 
   html,
@@ -125,5 +134,50 @@ html.custom-cursor-active * {
   * {
     box-shadow: none !important;
     text-shadow: none !important;
+  }
+
+  html.printing-uploaded-resume,
+  html.printing-uploaded-resume body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  html.printing-uploaded-resume #root {
+    display: none !important;
+  }
+
+  html.printing-uploaded-resume #uploaded-resume-print-sheet {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .uploaded-resume-print-page {
+    page: uploaded-pdf-page;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .uploaded-resume-print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .uploaded-resume-print-page img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 100vh;
+    object-fit: contain;
+    margin: 0 auto;
   }
 }

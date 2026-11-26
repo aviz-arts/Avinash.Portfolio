@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Download,
   Printer,
@@ -45,10 +46,33 @@ import { EditableText } from '../common/EditableText';
 import { CustomSectionCard } from '../portfolio/CustomSectionRenderer';
 import { SectionReorderWrapper, useTabSectionDrag } from '../owner/SectionReorderWrapper';
 import {
-  PrintablePdfAsset,
-  resolvePrintableResumeAsset,
-  printAssetInHiddenIframe,
-} from '../../utils/pdfPrint';
+  RenderedPdfDocument,
+  RenderedPdfPage,
+  renderUploadedResumePages,
+} from '../../utils/pdfPageRenderer';
+
+function waitForImagesDecoded(pages: RenderedPdfPage[]): Promise<void> {
+  if (typeof Image === 'undefined' || pages.length === 0) {
+    return Promise.resolve();
+  }
+  return Promise.all(
+    pages.map(
+      (page) =>
+        new Promise<void>((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            if (typeof img.decode === 'function') {
+              img.decode().catch(() => {}).finally(resolve);
+            } else {
+              resolve();
+            }
+          };
+          img.onerror = () => resolve();
+          img.src = page.url;
+        })
+    )
+  ).then(() => undefined);
+}
 
 interface ResumeSectionProps {
   profile: OwnerProfile;
@@ -81,23 +105,76 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
 }) => {
   const [isPreparingPrint, setIsPreparingPrint] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
-  const [previewAsset, setPreviewAsset] = useState<PrintablePdfAsset | null>(null);
-  const previewFrameRef = useRef<HTMLIFrameElement>(null);
+  const [renderedPdfDoc, setRenderedPdfDoc] = useState<RenderedPdfDocument | null>(null);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const renderPromiseRef = useRef<Promise<RenderedPdfDocument> | null>(null);
+  const currentDocRef = useRef<RenderedPdfDocument | null>(null);
 
+  // Pre-render the uploaded PDF pages in the background so Print PDF & Cmd+P print the uploaded resume immediately
   useEffect(() => {
-    return () => {
-      previewAsset?.revoke();
-    };
-  }, [previewAsset]);
-
-  // Clear stale error/preview if resume PDF changes
-  useEffect(() => {
+    let cancelled = false;
     setPrintError(null);
-    setPreviewAsset((prev) => {
-      prev?.revoke();
-      return null;
-    });
+    setIsPreviewModalOpen(false);
+    document.documentElement.classList.remove('printing-uploaded-resume');
+
+    if (currentDocRef.current) {
+      currentDocRef.current.revokeAll();
+      currentDocRef.current = null;
+    }
+    setRenderedPdfDoc(null);
+
+    const sourceUrl = resumePdf?.dataUrl?.trim();
+    if (!sourceUrl) {
+      renderPromiseRef.current = null;
+      return;
+    }
+
+    const promise = renderUploadedResumePages(sourceUrl);
+    renderPromiseRef.current = promise;
+
+    promise
+      .then(async (doc) => {
+        await waitForImagesDecoded(doc.pages);
+        if (cancelled) {
+          doc.revokeAll();
+          return;
+        }
+        currentDocRef.current = doc;
+        setRenderedPdfDoc(doc);
+      })
+      .catch(() => {
+        // Defer error message until the user explicitly requests Print or Preview
+      });
+
+    return () => {
+      cancelled = true;
+      document.documentElement.classList.remove('printing-uploaded-resume');
+      if (currentDocRef.current) {
+        currentDocRef.current.revokeAll();
+        currentDocRef.current = null;
+      }
+    };
   }, [resumePdf?.dataUrl]);
+
+  // Also ensure browser Cmd+P / Ctrl+P while on Resume tab prints the uploaded PDF when ready
+  useEffect(() => {
+    if (!resumePdf?.dataUrl || !renderedPdfDoc) return;
+
+    const handleBeforePrint = () => {
+      document.documentElement.classList.add('printing-uploaded-resume');
+    };
+    const handleAfterPrint = () => {
+      document.documentElement.classList.remove('printing-uploaded-resume');
+    };
+
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+      document.documentElement.classList.remove('printing-uploaded-resume');
+    };
+  }, [resumePdf?.dataUrl, renderedPdfDoc]);
 
   const benchmarks = resolveResumeBenchmarks(siteContent);
   const skills = resolveResumeSkills(siteContent);
@@ -162,13 +239,45 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
     commitOrder(moveSectionInOrder(fullOrder, sourceId, targetId, placement));
   });
 
-  const handleOpenPdfPreview = async (existingAsset?: PrintablePdfAsset) => {
+  const ensureRenderedDocument = async (): Promise<RenderedPdfDocument> => {
+    if (currentDocRef.current && currentDocRef.current.pages.length > 0) {
+      return currentDocRef.current;
+    }
+    if (!resumePdf?.dataUrl) {
+      throw new Error('No uploaded resume PDF found.');
+    }
+
+    let doc: RenderedPdfDocument;
+    if (renderPromiseRef.current) {
+      try {
+        doc = await renderPromiseRef.current;
+      } catch {
+        const fresh = renderUploadedResumePages(resumePdf.dataUrl);
+        renderPromiseRef.current = fresh;
+        doc = await fresh;
+      }
+    } else {
+      const fresh = renderUploadedResumePages(resumePdf.dataUrl);
+      renderPromiseRef.current = fresh;
+      doc = await fresh;
+    }
+
+    await waitForImagesDecoded(doc.pages);
+    if (currentDocRef.current && currentDocRef.current !== doc) {
+      currentDocRef.current.revokeAll();
+    }
+    currentDocRef.current = doc;
+    setRenderedPdfDoc(doc);
+    return doc;
+  };
+
+  const handleOpenPdfPreview = async () => {
     if (!resumePdf?.dataUrl) return;
     setPrintError(null);
     setIsPreparingPrint(true);
     try {
-      const asset = existingAsset || (await resolvePrintableResumeAsset(resumePdf.dataUrl));
-      setPreviewAsset(asset);
+      await ensureRenderedDocument();
+      setIsPreviewModalOpen(true);
     } catch (err) {
       setPrintError(
         err instanceof Error ? err.message : 'Unable to load the uploaded PDF resume.'
@@ -184,50 +293,45 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
     if (resumePdf && resumePdf.dataUrl) {
       if (isPreparingPrint) return;
       setIsPreparingPrint(true);
-      let resolved: PrintablePdfAsset | null = null;
       try {
-        resolved = await resolvePrintableResumeAsset(resumePdf.dataUrl);
-        await printAssetInHiddenIframe(resolved);
+        await ensureRenderedDocument();
+        // Wait two animation frames so the React portal renders all decoded PDF page <img> elements
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        );
+
+        const cleanupAfterPrint = () => {
+          document.documentElement.classList.remove('printing-uploaded-resume');
+          window.removeEventListener('afterprint', cleanupAfterPrint);
+          window.removeEventListener('pointerdown', cleanupAfterPrint);
+        };
+        window.addEventListener('afterprint', cleanupAfterPrint, { once: true });
+        window.setTimeout(() => {
+          window.addEventListener('pointerdown', cleanupAfterPrint, { once: true });
+        }, 400);
+
+        document.documentElement.classList.add('printing-uploaded-resume');
+        window.print();
       } catch (err) {
-        if (resolved) {
-          // If hidden-iframe printing is restricted in this browser/sandbox, open in-page viewer modal cleanly
-          setPreviewAsset(resolved);
-        } else {
-          setPrintError(
-            err instanceof Error
-              ? err.message
-              : 'Could not open print dialog for the uploaded resume PDF.'
-          );
-        }
+        document.documentElement.classList.remove('printing-uploaded-resume');
+        setPrintError(
+          err instanceof Error
+            ? err.message
+            : 'Could not prepare uploaded resume PDF for printing.'
+        );
       } finally {
         setIsPreparingPrint(false);
       }
       return;
     }
 
+    document.documentElement.classList.remove('printing-uploaded-resume');
     window.print();
   };
 
-  const handlePrintFromPreviewModal = async () => {
-    if (previewAsset?.kind === 'image') {
-      try {
-        await printAssetInHiddenIframe({ ...previewAsset, revoke: () => {} });
-        return;
-      } catch {
-        // Fall through to helper message
-      }
-    }
-    try {
-      const win = previewFrameRef.current?.contentWindow;
-      if (win) {
-        win.focus();
-        win.print();
-        return;
-      }
-    } catch {
-      // Fall through to helper message
-    }
-    setPrintError('Direct browser print was blocked in this view. Use Download PDF to print locally.');
+  const handlePrintPageSummary = () => {
+    document.documentElement.classList.remove('printing-uploaded-resume');
+    window.print();
   };
 
   // Benchmark CRUD
@@ -420,7 +524,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={handlePrintPageSummary}
                   className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 rounded-lg cursor-pointer whitespace-nowrap"
                 >
                   Print Page Summary
@@ -1009,15 +1113,32 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
         )}
       </div>
 
+      {/* Print-Only Portal rendering exact pages of the uploaded PDF */}
+      {renderedPdfDoc &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div id="uploaded-resume-print-sheet" aria-hidden="true">
+            {renderedPdfDoc.pages.map((page) => (
+              <div key={page.pageNumber} className="uploaded-resume-print-page">
+                <img
+                  src={page.url}
+                  alt={`${resumePdf?.filename || 'Resume'} — Page ${page.pageNumber}`}
+                />
+              </div>
+            ))}
+          </div>,
+          document.body
+        )}
+
       {/* Uploaded Resume PDF Preview & Print Modal */}
-      {previewAsset && resumePdf && (
+      {isPreviewModalOpen && renderedPdfDoc && resumePdf && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md print:hidden"
-          onClick={() => setPreviewAsset(null)}
+          onClick={() => setIsPreviewModalOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-5xl h-[88vh] bg-[#0a0a0c] border border-zinc-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-zinc-100"
+            className="w-full max-w-4xl h-[88vh] bg-[#0a0a0c] border border-zinc-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-zinc-100"
           >
             <div className="px-5 py-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3 bg-zinc-950/60">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1025,11 +1146,16 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
                 <span className="text-xs font-mono font-semibold text-zinc-100 truncate">
                   {resumePdf.filename}
                 </span>
+                <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-400 shrink-0">
+                  {renderedPdfDoc.pages.length}{' '}
+                  {renderedPdfDoc.pages.length === 1 ? 'Page' : 'Pages'}
+                </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={handlePrintFromPreviewModal}
+                  onClick={handlePrint}
+                  disabled={isPreparingPrint}
                   className="px-3.5 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-mono flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -1045,7 +1171,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPreviewAsset(null)}
+                  onClick={() => setIsPreviewModalOpen(false)}
                   className="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer"
                   aria-label="Close PDF preview"
                 >
@@ -1054,23 +1180,19 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
               </div>
             </div>
 
-            <div className="flex-1 bg-zinc-950 p-2 sm:p-4 overflow-hidden">
-              {previewAsset.kind === 'image' ? (
-                <div className="w-full h-full flex items-center justify-center overflow-auto">
+            <div className="flex-1 bg-zinc-950 p-4 sm:p-6 overflow-y-auto space-y-6">
+              {renderedPdfDoc.pages.map((page) => (
+                <div
+                  key={page.pageNumber}
+                  className="mx-auto max-w-3xl bg-white rounded-xl overflow-hidden shadow-2xl border border-zinc-800"
+                >
                   <img
-                    src={previewAsset.url}
-                    alt={resumePdf.filename}
-                    className="max-w-full max-h-full object-contain rounded-lg"
+                    src={page.url}
+                    alt={`${resumePdf.filename} — Page ${page.pageNumber}`}
+                    className="w-full h-auto block"
                   />
                 </div>
-              ) : (
-                <iframe
-                  ref={previewFrameRef}
-                  src={previewAsset.url}
-                  title={resumePdf.filename}
-                  className="w-full h-full rounded-xl border border-zinc-800 bg-white"
-                />
-              )}
+              ))}
             </div>
           </div>
         </div>

@@ -46,6 +46,7 @@ import {
   getSectionLabel,
   parseCustomSectionBlockId,
 } from './utils/sectionLayout';
+import { downloadResumeFile } from './utils/pdfPrint';
 import {
   getStoredProjects,
   saveStoredProjects,
@@ -522,12 +523,12 @@ export default function App() {
   // Direct Resume PDF Download Trigger
   const handleDownloadResume = () => {
     if (resumePdf && resumePdf.dataUrl) {
-      const a = document.createElement('a');
-      a.href = resumePdf.dataUrl;
-      a.download = resumePdf.filename || 'Avinash_Game_Designer_Lighting_Artist_Resume.pdf';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      void downloadResumeFile(
+        resumePdf.dataUrl,
+        resumePdf.filename || 'Avinash_Game_Designer_Lighting_Artist_Resume.pdf'
+      ).catch(() => {
+        showBanner('Could not download uploaded resume PDF. Try re-uploading it.');
+      });
       showBanner(`Downloading Resume: ${resumePdf.filename}`);
     } else {
       if (isOwner && !isPreviewMode) {
@@ -535,12 +536,10 @@ export default function App() {
         showBanner('Upload your custom Resume PDF here.');
       } else {
         const fallbackUrl = generateDefaultResumePdfDataUrl(profile);
-        const a = document.createElement('a');
-        a.href = fallbackUrl;
-        a.download = `${profile.name}_Game_Designer_Lighting_Artist_Resume.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        void downloadResumeFile(
+          fallbackUrl,
+          `${profile.name}_Game_Designer_Lighting_Artist_Resume.pdf`
+        );
         showBanner('Downloading official portfolio resume summary PDF.');
       }
     }

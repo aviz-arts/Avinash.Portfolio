@@ -15,6 +15,7 @@ import {
   deleteStoredResumePdf,
   uploadMediaFileToServer,
 } from '../../utils/portfolioStorage';
+import { downloadResumeFile } from '../../utils/pdfPrint';
 
 interface ResumeUploaderModalProps {
   isOpen: boolean;
@@ -96,10 +97,10 @@ export const ResumeUploaderModal: React.FC<ResumeUploaderModalProps> = ({
 
   const handleTestDownload = () => {
     if (!currentPdf) return;
-    const a = document.createElement('a');
-    a.href = currentPdf.dataUrl;
-    a.download = currentPdf.filename || 'Avinash_Resume.pdf';
-    a.click();
+    void downloadResumeFile(
+      currentPdf.dataUrl,
+      currentPdf.filename || 'Avinash_Resume.pdf'
+    );
   };
 
   return (
