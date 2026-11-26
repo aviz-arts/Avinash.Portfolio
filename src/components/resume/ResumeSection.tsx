@@ -533,8 +533,8 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
             </div>
           )}
 
-          {/* Status notice if custom resume PDF is uploaded */}
-          {resumePdf && (
+          {/* Status notice if custom resume PDF is uploaded (Owner Mode only) */}
+          {isOwner && resumePdf && (
             <div className="p-3.5 bg-zinc-900/60 border border-zinc-800 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-zinc-300 print:hidden">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-red-500 shrink-0" />
