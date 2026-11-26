@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import {
   Download,
   Printer,
@@ -10,6 +10,10 @@ import {
   CheckCircle2,
   Compass,
   Layers,
+  Eye,
+  X,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import {
   OwnerProfile,
@@ -40,6 +44,11 @@ import {
 import { EditableText } from '../common/EditableText';
 import { CustomSectionCard } from '../portfolio/CustomSectionRenderer';
 import { SectionReorderWrapper, useTabSectionDrag } from '../owner/SectionReorderWrapper';
+import {
+  PrintablePdfAsset,
+  resolvePrintableResumeAsset,
+  printAssetInHiddenIframe,
+} from '../../utils/pdfPrint';
 
 interface ResumeSectionProps {
   profile: OwnerProfile;
@@ -70,6 +79,26 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
   onAddSectionClick,
   onEditSectionClick,
 }) => {
+  const [isPreparingPrint, setIsPreparingPrint] = useState(false);
+  const [printError, setPrintError] = useState<string | null>(null);
+  const [previewAsset, setPreviewAsset] = useState<PrintablePdfAsset | null>(null);
+  const previewFrameRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    return () => {
+      previewAsset?.revoke();
+    };
+  }, [previewAsset]);
+
+  // Clear stale error/preview if resume PDF changes
+  useEffect(() => {
+    setPrintError(null);
+    setPreviewAsset((prev) => {
+      prev?.revoke();
+      return null;
+    });
+  }, [resumePdf?.dataUrl]);
+
   const benchmarks = resolveResumeBenchmarks(siteContent);
   const skills = resolveResumeSkills(siteContent);
   const educationList = resolveResumeEducation(siteContent);
@@ -133,8 +162,72 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
     commitOrder(moveSectionInOrder(fullOrder, sourceId, targetId, placement));
   });
 
-  const handlePrint = () => {
+  const handleOpenPdfPreview = async (existingAsset?: PrintablePdfAsset) => {
+    if (!resumePdf?.dataUrl) return;
+    setPrintError(null);
+    setIsPreparingPrint(true);
+    try {
+      const asset = existingAsset || (await resolvePrintableResumeAsset(resumePdf.dataUrl));
+      setPreviewAsset(asset);
+    } catch (err) {
+      setPrintError(
+        err instanceof Error ? err.message : 'Unable to load the uploaded PDF resume.'
+      );
+    } finally {
+      setIsPreparingPrint(false);
+    }
+  };
+
+  const handlePrint = async () => {
+    setPrintError(null);
+
+    if (resumePdf && resumePdf.dataUrl) {
+      if (isPreparingPrint) return;
+      setIsPreparingPrint(true);
+      let resolved: PrintablePdfAsset | null = null;
+      try {
+        resolved = await resolvePrintableResumeAsset(resumePdf.dataUrl);
+        await printAssetInHiddenIframe(resolved);
+      } catch (err) {
+        if (resolved) {
+          // If hidden-iframe printing is restricted in this browser/sandbox, open in-page viewer modal cleanly
+          setPreviewAsset(resolved);
+        } else {
+          setPrintError(
+            err instanceof Error
+              ? err.message
+              : 'Could not open print dialog for the uploaded resume PDF.'
+          );
+        }
+      } finally {
+        setIsPreparingPrint(false);
+      }
+      return;
+    }
+
     window.print();
+  };
+
+  const handlePrintFromPreviewModal = async () => {
+    if (previewAsset?.kind === 'image') {
+      try {
+        await printAssetInHiddenIframe({ ...previewAsset, revoke: () => {} });
+        return;
+      } catch {
+        // Fall through to helper message
+      }
+    }
+    try {
+      const win = previewFrameRef.current?.contentWindow;
+      if (win) {
+        win.focus();
+        win.print();
+        return;
+      }
+    } catch {
+      // Fall through to helper message
+    }
+    setPrintError('Direct browser print was blocked in this view. Use Download PDF to print locally.');
   };
 
   // Benchmark CRUD
@@ -276,12 +369,24 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
               </button>
 
               <button
+                type="button"
                 onClick={handlePrint}
-                className="px-4 py-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/80 rounded-xl text-xs font-mono transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                title="Print or save as browser PDF"
+                disabled={isPreparingPrint}
+                className="px-4 py-3 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-60 text-zinc-300 hover:text-white border border-zinc-700/80 rounded-xl text-xs font-mono transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                title={
+                  resumePdf
+                    ? `Print uploaded PDF (${resumePdf.filename})`
+                    : 'Print or save as browser PDF'
+                }
               >
-                <Printer className="w-4 h-4 text-zinc-400" />
-                <span>Print</span>
+                {isPreparingPrint ? (
+                  <Loader2 className="w-4 h-4 text-red-400 animate-spin" />
+                ) : (
+                  <Printer className="w-4 h-4 text-zinc-400" />
+                )}
+                <span>
+                  {isPreparingPrint ? 'Preparing PDF...' : resumePdf ? 'Print PDF' : 'Print'}
+                </span>
               </button>
 
               {isOwner && (
@@ -297,22 +402,62 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
             </div>
           </div>
 
+          {printError && (
+            <div className="p-3.5 bg-red-950/40 border border-red-800/60 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-red-200 print:hidden">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                <span>{printError}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {resumePdf && (
+                  <button
+                    type="button"
+                    onClick={onDownloadResume}
+                    className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 rounded-lg cursor-pointer whitespace-nowrap"
+                  >
+                    Download PDF
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  Print Page Summary
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Status notice if custom resume PDF is uploaded */}
           {resumePdf && (
-            <div className="p-3.5 bg-zinc-900/60 border border-zinc-800 rounded-2xl flex items-center justify-between text-xs font-mono text-zinc-300 print:hidden">
+            <div className="p-3.5 bg-zinc-900/60 border border-zinc-800 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-zinc-300 print:hidden">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-red-500 shrink-0" />
                 <span>
                   Active Custom PDF: <strong className="text-white">{resumePdf.filename}</strong>
                 </span>
               </div>
-              <button
-                onClick={onDownloadResume}
-                className="text-red-400 hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <span>Download Attached File</span>
-                <Download className="w-3 h-3" />
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleOpenPdfPreview()}
+                  disabled={isPreparingPrint}
+                  className="text-zinc-300 hover:text-white flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <Eye className="w-3.5 h-3.5 text-red-400" />
+                  <span>Preview PDF</span>
+                </button>
+                <span className="text-zinc-700">·</span>
+                <button
+                  type="button"
+                  onClick={onDownloadResume}
+                  className="text-red-400 hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <span>Download Attached File</span>
+                  <Download className="w-3 h-3" />
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -863,6 +1008,73 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
           </div>
         )}
       </div>
+
+      {/* Uploaded Resume PDF Preview & Print Modal */}
+      {previewAsset && resumePdf && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md print:hidden"
+          onClick={() => setPreviewAsset(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-5xl h-[88vh] bg-[#0a0a0c] border border-zinc-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-zinc-100"
+          >
+            <div className="px-5 py-4 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3 bg-zinc-950/60">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <FileText className="w-4 h-4 text-red-500 shrink-0" />
+                <span className="text-xs font-mono font-semibold text-zinc-100 truncate">
+                  {resumePdf.filename}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handlePrintFromPreviewModal}
+                  className="px-3.5 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-mono flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onDownloadResume}
+                  className="px-3.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-xl text-xs font-mono flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewAsset(null)}
+                  className="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer"
+                  aria-label="Close PDF preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 bg-zinc-950 p-2 sm:p-4 overflow-hidden">
+              {previewAsset.kind === 'image' ? (
+                <div className="w-full h-full flex items-center justify-center overflow-auto">
+                  <img
+                    src={previewAsset.url}
+                    alt={resumePdf.filename}
+                    className="max-w-full max-h-full object-contain rounded-lg"
+                  />
+                </div>
+              ) : (
+                <iframe
+                  ref={previewFrameRef}
+                  src={previewAsset.url}
+                  title={resumePdf.filename}
+                  className="w-full h-full rounded-xl border border-zinc-800 bg-white"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
