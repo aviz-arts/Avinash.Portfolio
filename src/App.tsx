@@ -72,6 +72,9 @@ import {
   setOwnerSession,
   isRecognizedOwnerDevice,
   setRecognizedOwnerDevice,
+  getTrustedDeviceInfo,
+  formatTrustedRemaining,
+  TrustedDeviceInfo,
   createProject,
   updateProject,
   deleteProject,
@@ -128,6 +131,9 @@ export default function App() {
 
   // Owner Mode State (Private: Only visible to Owner Avinash)
   const [isOwner, setIsOwner] = useState<boolean>(() => isOwnerSessionActive());
+  const [trustedDeviceInfo, setTrustedDeviceInfo] = useState<TrustedDeviceInfo>(() =>
+    getTrustedDeviceInfo()
+  );
   const [isOwnerDevice, setIsOwnerDevice] = useState<boolean>(() => isRecognizedOwnerDevice());
   const [showSecretOwnerTrigger, setShowSecretOwnerTrigger] = useState<boolean>(false);
   const [isPreviewMode, setIsPreviewMode] = useState<boolean>(false);
@@ -213,6 +219,41 @@ export default function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOwner]);
+
+  // Enforce strict 10-minute maximum lifetime for trusted device recognition
+  useEffect(() => {
+    const syncTrustedDevice = () => {
+      const info = getTrustedDeviceInfo();
+      setTrustedDeviceInfo(info);
+      setIsOwnerDevice(info.isTrusted);
+    };
+
+    syncTrustedDevice();
+    window.addEventListener('focus', syncTrustedDevice);
+    window.addEventListener('storage', syncTrustedDevice);
+
+    if (!trustedDeviceInfo.isTrusted) {
+      return () => {
+        window.removeEventListener('focus', syncTrustedDevice);
+        window.removeEventListener('storage', syncTrustedDevice);
+      };
+    }
+
+    const interval = setInterval(() => {
+      const latest = getTrustedDeviceInfo();
+      setTrustedDeviceInfo(latest);
+      if (!latest.isTrusted) {
+        setIsOwnerDevice(false);
+        setShowSecretOwnerTrigger(false);
+      }
+    }, 1000);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', syncTrustedDevice);
+      window.removeEventListener('storage', syncTrustedDevice);
+    };
+  }, [trustedDeviceInfo.isTrusted]);
 
   const showBanner = (msg: string) => {
     setStatusBanner(msg);
@@ -725,6 +766,7 @@ export default function App() {
 
     if (action === 'forgetDevice') {
       setRecognizedOwnerDevice(false);
+      setTrustedDeviceInfo({ isTrusted: false, trustedAt: null, expiresAt: null, remainingMs: 0 });
       setIsOwnerDevice(false);
       setShowSecretOwnerTrigger(false);
       showBanner(bannerMsg || 'Owner button is now 100% hidden on this device.');
@@ -803,17 +845,50 @@ export default function App() {
     );
   };
 
-  const handleLoginSuccess = () => {
+  const handleLoginSuccess = (trustDevice: boolean = true) => {
     const snapshot = createOwnerSessionSnapshot(currentOwnerSnapshot);
     setOwnerSessionBaseline(snapshot);
     saveStoredOwnerSessionBaseline(snapshot);
     setOwnerSession(true);
-    setRecognizedOwnerDevice(true);
+    setRecognizedOwnerDevice(trustDevice);
+    const info = getTrustedDeviceInfo();
+    setTrustedDeviceInfo(info);
+    setIsOwnerDevice(info.isTrusted);
+    setShowSecretOwnerTrigger(true);
+    setIsOwner(true);
+    setIsPreviewMode(false);
+    showBanner(
+      trustDevice
+        ? 'Welcome back, Avinash! Device trusted for Quick Unlock (10 min max).'
+        : 'Welcome back, Avinash! Owner Mode is unlocked.'
+    );
+  };
+
+  const handleQuickUnlock = () => {
+    const liveTrust = getTrustedDeviceInfo();
+    setTrustedDeviceInfo(liveTrust);
+    if (!liveTrust.isTrusted) {
+      setIsOwnerDevice(false);
+      setShowSecretOwnerTrigger(false);
+      setIsOwnerLoginOpen(true);
+      showBanner('Trusted device window expired after 10 mins. Please verify 2FA.');
+      return;
+    }
+
+    const snapshot = createOwnerSessionSnapshot(currentOwnerSnapshot);
+    setOwnerSessionBaseline(snapshot);
+    saveStoredOwnerSessionBaseline(snapshot);
+    setOwnerSession(true);
     setIsOwnerDevice(true);
     setShowSecretOwnerTrigger(true);
     setIsOwner(true);
     setIsPreviewMode(false);
-    showBanner('Welcome back, Avinash! Owner Mode is unlocked.');
+    setIsOwnerLoginOpen(false);
+    showBanner(
+      `Quick Unlock active — trusted device window ends in ${formatTrustedRemaining(
+        liveTrust.remainingMs
+      )}.`
+    );
   };
 
   const ownerCanEdit = isOwner && !isPreviewMode;
@@ -975,6 +1050,8 @@ export default function App() {
           }
           lastCommitSha={lastCommitSha}
           onOpenGitHubSync={() => setIsGitHubSyncOpen(true)}
+          isTrustedDevice={trustedDeviceInfo.isTrusted}
+          trustedRemainingMs={trustedDeviceInfo.remainingMs}
         />
       )}
 
@@ -2013,6 +2090,11 @@ export default function App() {
         isOpen={isOwnerLoginOpen}
         onClose={() => setIsOwnerLoginOpen(false)}
         onSuccess={handleLoginSuccess}
+        onQuickUnlock={handleQuickUnlock}
+        onTrustedExpired={() => {
+          setTrustedDeviceInfo({ isTrusted: false, trustedAt: null, expiresAt: null, remainingMs: 0 });
+          setIsOwnerDevice(false);
+        }}
       />
 
       {/* Project Creator/Editor Modal */}

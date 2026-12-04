@@ -1477,16 +1477,90 @@ export async function verifyTwoFactorCode(inputCode: string): Promise<boolean> {
 
 const RECOGNIZED_OWNER_DEVICE_KEY = 'avinash_portfolio_recognized_owner_device_v1';
 
-export function isRecognizedOwnerDevice(): boolean {
-  return getStorageItem(RECOGNIZED_OWNER_DEVICE_KEY) === 'true';
+/** Strict maximum lifetime for a trusted owner device: 10 minutes (600,000 ms). */
+export const TRUSTED_DEVICE_TTL_MS = 10 * 60 * 1000;
+
+export interface TrustedDeviceInfo {
+  isTrusted: boolean;
+  trustedAt: number | null;
+  expiresAt: number | null;
+  remainingMs: number;
 }
 
-export function setRecognizedOwnerDevice(recognized: boolean): void {
+export function getTrustedDeviceInfo(now: number = Date.now()): TrustedDeviceInfo {
+  const raw = getStorageItem(RECOGNIZED_OWNER_DEVICE_KEY);
+  if (!raw) {
+    return { isTrusted: false, trustedAt: null, expiresAt: null, remainingMs: 0 };
+  }
+
+  try {
+    const parsed = JSON.parse(raw) as {
+      trusted?: boolean;
+      trustedAt?: number;
+      expiresAt?: number;
+    };
+
+    if (
+      parsed &&
+      parsed.trusted === true &&
+      typeof parsed.expiresAt === 'number' &&
+      Number.isFinite(parsed.expiresAt)
+    ) {
+      const trustedAt =
+        typeof parsed.trustedAt === 'number' && Number.isFinite(parsed.trustedAt)
+          ? parsed.trustedAt
+          : parsed.expiresAt - TRUSTED_DEVICE_TTL_MS;
+
+      // Never allow a trusted device record to live longer than 10 minutes from trustedAt
+      const cappedExpiresAt = Math.min(parsed.expiresAt, trustedAt + TRUSTED_DEVICE_TTL_MS);
+      const remainingMs = cappedExpiresAt - now;
+
+      if (remainingMs > 0) {
+        return {
+          isTrusted: true,
+          trustedAt,
+          expiresAt: cappedExpiresAt,
+          remainingMs,
+        };
+      }
+    }
+  } catch {
+    // Reject invalid or legacy untimed entries
+  }
+
+  removeStorageItem(RECOGNIZED_OWNER_DEVICE_KEY);
+  return { isTrusted: false, trustedAt: null, expiresAt: null, remainingMs: 0 };
+}
+
+export function isRecognizedOwnerDevice(now: number = Date.now()): boolean {
+  return getTrustedDeviceInfo(now).isTrusted;
+}
+
+export function setRecognizedOwnerDevice(
+  recognized: boolean,
+  ttlMs: number = TRUSTED_DEVICE_TTL_MS,
+  now: number = Date.now()
+): void {
   if (recognized) {
-    setStorageItem(RECOGNIZED_OWNER_DEVICE_KEY, 'true');
+    const effectiveTtl = Math.max(1000, Math.min(ttlMs, TRUSTED_DEVICE_TTL_MS));
+    setStorageItem(
+      RECOGNIZED_OWNER_DEVICE_KEY,
+      JSON.stringify({
+        trusted: true,
+        trustedAt: now,
+        expiresAt: now + effectiveTtl,
+      })
+    );
   } else {
     removeStorageItem(RECOGNIZED_OWNER_DEVICE_KEY);
   }
+}
+
+export function formatTrustedRemaining(remainingMs: number): string {
+  const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
 export function isOwnerSessionActive(): boolean {

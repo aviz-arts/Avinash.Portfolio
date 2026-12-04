@@ -10,23 +10,32 @@ import {
   ArrowLeft,
   Smartphone,
   ShieldAlert,
+  Zap,
+  Clock,
 } from 'lucide-react';
 import {
   verifyOwnerCredentials,
   verifyTwoFactorCode,
   OWNER_EMAIL,
+  getTrustedDeviceInfo,
+  formatTrustedRemaining,
+  TrustedDeviceInfo,
 } from '../../utils/portfolioStorage';
 
 interface OwnerLoginModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (trustDevice?: boolean) => void;
+  onQuickUnlock?: () => void;
+  onTrustedExpired?: () => void;
 }
 
 export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  onQuickUnlock,
+  onTrustedExpired,
 }) => {
   const [step, setStep] = useState<'credentials' | 'two-factor'>('credentials');
   const [activeTab, setActiveTab] = useState<'authenticator' | 'backup'>('authenticator');
@@ -37,6 +46,8 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
   const [successMsg, setSuccessMsg] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [cycleSecondsRemaining, setCycleSecondsRemaining] = useState<number>(30);
+  const [trustDevice, setTrustDevice] = useState<boolean>(true);
+  const [trustedInfo, setTrustedInfo] = useState<TrustedDeviceInfo>(() => getTrustedDeviceInfo());
 
   // Initialize or reset on open
   useEffect(() => {
@@ -49,8 +60,29 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
       setError('');
       setSuccessMsg('');
       setIsVerifying(false);
+      setTrustDevice(true);
+      setTrustedInfo(getTrustedDeviceInfo());
     }
   }, [isOpen]);
+
+  // Live 10-minute trusted device countdown while modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const refreshTrust = () => {
+      const latest = getTrustedDeviceInfo();
+      setTrustedInfo((prev) => {
+        if (prev.isTrusted && !latest.isTrusted) {
+          onTrustedExpired?.();
+        }
+        return latest;
+      });
+    };
+
+    refreshTrust();
+    const timer = setInterval(refreshTrust, 1000);
+    return () => clearInterval(timer);
+  }, [isOpen, onTrustedExpired]);
 
   // Neutral 30-second TOTP cycle timer (does not expose or calculate any secret/code)
   useEffect(() => {
@@ -67,6 +99,27 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
   }, [step, isOpen]);
 
   if (!isOpen) return null;
+
+  const handleQuickUnlockClick = () => {
+    setError('');
+    const liveTrust = getTrustedDeviceInfo();
+    setTrustedInfo(liveTrust);
+    if (!liveTrust.isTrusted) {
+      onTrustedExpired?.();
+      setError('10-minute trusted device window has expired. Please sign in with 2FA.');
+      return;
+    }
+
+    setSuccessMsg('Trusted device verified! Unlocking Owner Mode...');
+    setTimeout(() => {
+      if (onQuickUnlock) {
+        onQuickUnlock();
+      } else {
+        onSuccess(true);
+      }
+      onClose();
+    }, 250);
+  };
 
   // Step 1: Verify Email + Passcode
   const handleCredentialsSubmit = (e: React.FormEvent) => {
@@ -104,7 +157,7 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
       if (isVerified) {
         setSuccessMsg('2FA Verified! Owner Portal Unlocked.');
         setTimeout(() => {
-          onSuccess();
+          onSuccess(trustDevice);
           onClose();
         }, 650);
       } else {
@@ -191,6 +244,34 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
           <div className="mt-4 p-3 bg-emerald-950/50 border border-emerald-800/70 rounded-xl text-xs text-emerald-200 flex items-center gap-2 animate-in fade-in">
             <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
             <span>{successMsg}</span>
+          </div>
+        )}
+
+        {/* Trusted Device Quick Unlock Banner (visible ONLY within the 10-minute window) */}
+        {trustedInfo.isTrusted && (
+          <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-red-950/55 via-zinc-900/95 to-zinc-900 border border-red-700/60 shadow-lg shadow-red-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-white">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Trusted Device Active</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-950 border border-zinc-700/80 text-[10px] text-emerald-300 tabular-nums">
+                  <Clock className="w-3 h-3 text-emerald-400" />
+                  <span>{formatTrustedRemaining(trustedInfo.remainingMs)} / 10:00</span>
+                </span>
+              </div>
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
+                This device is trusted for up to 10 minutes. Use Quick Unlock to bypass 2FA until the timer expires.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleQuickUnlockClick}
+              disabled={isVerifying}
+              className="px-4 py-2.5 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all font-sans shadow-lg shadow-red-600/35 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span>Quick Unlock</span>
+            </button>
           </div>
         )}
 
@@ -356,6 +437,24 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
                 className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-center font-mono text-2xl tracking-[0.3em] font-bold text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-red-500 transition-colors shadow-inner"
               />
             </div>
+
+            {/* Trust Device for 10 Minutes Toggle */}
+            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/90 hover:border-zinc-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={trustDevice}
+                onChange={(e) => setTrustDevice(e.target.checked)}
+                className="mt-0.5 rounded border-zinc-700 bg-zinc-950 text-red-600 focus:ring-red-500 accent-red-600 cursor-pointer"
+              />
+              <span className="text-[11px] text-zinc-300 leading-relaxed">
+                <strong className="font-mono text-zinc-100">
+                  Trust this device for 10 mins (Quick Unlock)
+                </strong>
+                <span className="block text-zinc-400 mt-0.5">
+                  Enables one-click Quick Unlock on this browser. Automatically expires after 10 minutes maximum.
+                </span>
+              </span>
+            </label>
 
             {/* Action buttons */}
             <div className="pt-2 flex items-center justify-between gap-3">

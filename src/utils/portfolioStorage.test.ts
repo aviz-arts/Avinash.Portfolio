@@ -299,20 +299,44 @@ test('resume milestones CRUD maintains milestone state and photo links', async (
   assert.equal(deleted.length, initial.length);
 });
 
-test('recognized owner device toggles maintain private visibility', async () => {
-  const { isRecognizedOwnerDevice, setRecognizedOwnerDevice } = await import('./portfolioStorage');
+test('recognized owner device toggles maintain private visibility and enforce 10-minute max TTL', async () => {
+  const {
+    isRecognizedOwnerDevice,
+    setRecognizedOwnerDevice,
+    getTrustedDeviceInfo,
+    formatTrustedRemaining,
+    TRUSTED_DEVICE_TTL_MS,
+  } = await import('./portfolioStorage');
+
+  assert.equal(TRUSTED_DEVICE_TTL_MS, 10 * 60 * 1000);
 
   // Initial or reset state
   setRecognizedOwnerDevice(false);
   assert.equal(isRecognizedOwnerDevice(), false);
 
-  // Mark as owner's recognized device
-  setRecognizedOwnerDevice(true);
-  assert.equal(isRecognizedOwnerDevice(), true);
+  const t0 = 1_700_000_000_000;
 
-  // Forget device
+  // Mark as owner's recognized device (attempting >10 min must still be capped at 10 mins)
+  setRecognizedOwnerDevice(true, 60 * 60 * 1000, t0);
+  assert.equal(isRecognizedOwnerDevice(t0), true);
+  assert.equal(isRecognizedOwnerDevice(t0 + 9 * 60 * 1000 + 59 * 1000), true);
+
+  const infoBeforeExpiry = getTrustedDeviceInfo(t0 + 5 * 60 * 1000);
+  assert.equal(infoBeforeExpiry.isTrusted, true);
+  assert.equal(infoBeforeExpiry.remainingMs, 5 * 60 * 1000);
+  assert.equal(formatTrustedRemaining(infoBeforeExpiry.remainingMs), '5:00');
+
+  // Exactly at 10 minutes, trusted device expires automatically and cannot stay active
+  assert.equal(isRecognizedOwnerDevice(t0 + 10 * 60 * 1000), false);
+  const expiredInfo = getTrustedDeviceInfo(t0 + 10 * 60 * 1000 + 1);
+  assert.equal(expiredInfo.isTrusted, false);
+  assert.equal(expiredInfo.remainingMs, 0);
+
+  // Explicit forget device clears immediately
+  setRecognizedOwnerDevice(true, TRUSTED_DEVICE_TTL_MS, t0);
+  assert.equal(isRecognizedOwnerDevice(t0 + 1000), true);
   setRecognizedOwnerDevice(false);
-  assert.equal(isRecognizedOwnerDevice(), false);
+  assert.equal(isRecognizedOwnerDevice(t0 + 1000), false);
 });
 
 test('featured social platform URLs (LinkedIn, ArtStation, Instagram) can be updated accurately', () => {

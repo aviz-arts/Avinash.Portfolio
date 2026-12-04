@@ -18,8 +18,10 @@ import {
   Loader2,
   GitBranch,
   AlertTriangle,
+  Clock,
 } from 'lucide-react';
 import type { GitHubSyncState } from './GitHubSyncModal';
+import { formatTrustedRemaining } from '../../utils/portfolioStorage';
 
 interface OwnerBarProps {
   onAddNewProject: () => void;
@@ -44,6 +46,8 @@ interface OwnerBarProps {
   githubRepoLabel?: string | null;
   lastCommitSha?: string | null;
   onOpenGitHubSync?: () => void;
+  isTrustedDevice?: boolean;
+  trustedRemainingMs?: number;
 }
 
 export const OwnerBar: React.FC<OwnerBarProps> = ({
@@ -69,6 +73,8 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
   githubRepoLabel,
   lastCommitSha,
   onOpenGitHubSync,
+  isTrustedDevice = false,
+  trustedRemainingMs = 0,
 }) => {
   return (
     <div className="print:hidden bg-zinc-950/98 border-b border-red-950/80 text-zinc-200 py-2 text-xs font-mono sticky top-0 z-50">
@@ -134,6 +140,16 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
                   : 'Setup GITHUB_TOKEN for GitHub Commits'}
               </span>
             </button>
+          )}
+
+          {isTrustedDevice && trustedRemainingMs > 0 && (
+            <span
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-950/45 border border-emerald-700/50 text-emerald-300 text-[10px] font-mono tabular-nums"
+              title="Trusted device Quick Unlock window (strictly capped at 10 minutes max)"
+            >
+              <Clock className="w-3 h-3 text-emerald-400 shrink-0" />
+              <span>Trusted: {formatTrustedRemaining(trustedRemainingMs)}</span>
+            </span>
           )}
 
           {isPreviewMode && (
