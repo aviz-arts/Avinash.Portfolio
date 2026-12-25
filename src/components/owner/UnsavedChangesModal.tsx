@@ -55,7 +55,7 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
             <div
               className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
                 mode === 'unsaved'
-                  ? 'bg-amber-950/50 border-amber-700/60 text-amber-400'
+                  ? 'bg-red-950/65 border-red-600/70 text-red-400'
                   : 'bg-red-950/50 border-red-800/60 text-red-400'
               }`}
             >
@@ -110,7 +110,7 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
                         key={section}
                         className="flex items-center gap-2 text-xs font-mono text-zinc-200"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
                         <span>{section}</span>
                       </li>
                     ))}

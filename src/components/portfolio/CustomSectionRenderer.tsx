@@ -537,7 +537,7 @@ export const CustomSectionCard: React.FC<CustomSectionCardProps> = ({
                   </div>
                 )}
                 {item.description && (
-                  <p className="text-xs text-zinc-400 print:text-zinc-700 leading-relaxed text-justify pt-0.5">
+                  <p className="text-xs text-zinc-400 print:text-zinc-700 leading-relaxed pt-0.5">
                     <EditableText
                       value={item.description}
                       onChange={(v) => handleUpdateItem(sec.id, item.id, 'description', v)}
@@ -623,7 +623,7 @@ export const CustomSectionCard: React.FC<CustomSectionCardProps> = ({
                   </div>
                 )}
 
-                <p className="text-xs text-zinc-400 print:text-zinc-700 leading-relaxed pt-1 text-justify">
+                <p className="text-xs text-zinc-400 print:text-zinc-700 leading-relaxed pt-1">
                   <EditableText
                     value={item.description}
                     onChange={(v) => handleUpdateItem(sec.id, item.id, 'description', v)}
@@ -706,7 +706,7 @@ export const CustomSectionCard: React.FC<CustomSectionCardProps> = ({
                     />
                   </div>
                 )}
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed text-justify">
+                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
                   <EditableText
                     value={item.description}
                     onChange={(v) => handleUpdateItem(sec.id, item.id, 'description', v)}
@@ -790,7 +790,7 @@ export const CustomSectionCard: React.FC<CustomSectionCardProps> = ({
                     as="span"
                   />
                 </h4>
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed text-justify">
+                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
                   <EditableText
                     value={item.description}
                     onChange={(v) => handleUpdateItem(sec.id, item.id, 'description', v)}
@@ -847,7 +847,7 @@ export const CustomSectionCard: React.FC<CustomSectionCardProps> = ({
               {sec.items.map((item, idx) => (
                 <div
                   key={item.id}
-                  className={`${getBalancedItemSpanClass(idx, sec.items.length, 'stats')} group relative p-5 bg-zinc-950/80 border border-zinc-800 rounded-2xl space-y-1 transition-all hover:border-zinc-700 print:bg-zinc-50 print:border-zinc-300`}
+                  className={`${getBalancedItemSpanClass(idx, sec.items.length, 'stats')} group relative p-5 bg-zinc-950/80 border border-zinc-800 rounded-2xl space-y-1 transition-all hover:border-zinc-700 print:bg-zinc-50 print:border-zinc-300 min-w-0 break-words`}
                 >
                   {isOwner && (
                     <button

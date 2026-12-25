@@ -157,7 +157,7 @@ export const EditableText: React.FC<EditableTextProps> = ({
                 }
               }
             }}
-            className="p-0.5 rounded text-emerald-400 hover:bg-emerald-950/60 cursor-pointer inline-flex items-center"
+            className="p-0.5 rounded text-red-400 hover:text-white hover:bg-red-950/70 cursor-pointer inline-flex items-center"
             title="Save (Enter)"
             aria-label="Save"
           >

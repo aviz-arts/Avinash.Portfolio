@@ -959,31 +959,31 @@ export const SectionManagerModal: React.FC<SectionManagerModalProps> = ({
                       key={sec.id}
                       className="p-5 bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all"
                     >
-                      <div className="space-y-1.5 max-w-xl">
-                        <div className="flex items-center gap-2 text-xs font-mono flex-wrap">
-                          <span className="px-2 py-0.5 rounded bg-red-950/40 text-red-400 border border-red-800/60 uppercase text-[10px]">
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-x-2 gap-y-1 text-xs font-mono flex-wrap">
+                          <span className="px-2 py-0.5 rounded bg-red-950/40 text-red-400 border border-red-800/60 uppercase text-[10px] whitespace-nowrap shrink-0">
                             {sec.tab} TAB
                           </span>
-                          <span className="text-zinc-500">·</span>
-                          <span className="text-zinc-400">{sec.kicker}</span>
-                          <span className="text-zinc-500">·</span>
-                          <span className="text-zinc-500 capitalize">{sec.layout} Layout</span>
-                          <span className="text-zinc-500">·</span>
-                          <span className="text-zinc-500">{sec.items.length} Cards</span>
+                          <span className="text-zinc-500 shrink-0">·</span>
+                          <span className="text-zinc-400 min-w-0">{sec.kicker}</span>
+                          <span className="text-zinc-500 shrink-0">·</span>
+                          <span className="text-zinc-500 capitalize whitespace-nowrap shrink-0">{sec.layout} Layout</span>
+                          <span className="text-zinc-500 shrink-0">·</span>
+                          <span className="text-zinc-500 whitespace-nowrap shrink-0 tabular-nums">{sec.items.length} Cards</span>
                           {sec.visible === false && (
-                            <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px]">
+                            <span className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 text-[10px] whitespace-nowrap shrink-0">
                               Hidden
                             </span>
                           )}
                         </div>
-                        <h4 className="text-base font-display font-semibold text-zinc-100">
+                        <h4 className="text-base font-display font-semibold text-zinc-100 break-words">
                           {sec.title}
                         </h4>
                         <p className="text-xs text-zinc-400 line-clamp-1">{sec.description}</p>
                       </div>
 
                       {/* Section Controls */}
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
                         {/* Order buttons */}
                         <div className="flex items-center bg-zinc-800 rounded-lg p-0.5 border border-zinc-700">
                           <button

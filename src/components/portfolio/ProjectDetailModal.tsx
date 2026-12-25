@@ -62,33 +62,50 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         className="relative w-full max-w-5xl bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
       >
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between gap-4 bg-zinc-900/60 shrink-0">
-          <div>
+        <div className="px-4 sm:px-6 py-4 border-b border-zinc-800 flex items-start sm:items-center justify-between gap-3 sm:gap-4 bg-zinc-900/60 shrink-0">
+          <div className="min-w-0">
             {/* Unboxed Metadata */}
-            <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-              <span className="text-red-500">{project.role}</span>
-              <span aria-hidden="true" className="text-zinc-600">·</span>
-              <span>{project.engine}</span>
-              <span aria-hidden="true" className="text-zinc-600">·</span>
-              <span>{project.year}</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-display font-bold text-zinc-100 mt-0.5">
+            {(() => {
+              const metaItems = [
+                { key: 'role', value: project.role?.trim(), className: 'text-red-500 min-w-0' },
+                { key: 'engine', value: project.engine?.trim(), className: 'whitespace-nowrap' },
+                { key: 'year', value: project.year?.trim(), className: 'whitespace-nowrap shrink-0 tabular-nums' },
+              ].filter((item) => Boolean(item.value));
+
+              if (metaItems.length === 0) return null;
+
+              return (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-zinc-400">
+                  {metaItems.map((item, idx) => (
+                    <React.Fragment key={item.key}>
+                      {idx > 0 && (
+                        <span aria-hidden="true" className="text-zinc-600 shrink-0">
+                          ·
+                        </span>
+                      )}
+                      <span className={item.className}>{item.value}</span>
+                    </React.Fragment>
+                  ))}
+                </div>
+              );
+            })()}
+            <h2 className="text-lg sm:text-2xl font-display font-bold text-zinc-100 mt-0.5 break-words">
               {project.title}
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {isOwner && onEdit && (
               <button
                 onClick={() => {
                   onEdit(project);
                   onClose();
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-red-600 hover:bg-red-500 text-white font-semibold rounded-lg transition-colors shadow-sm shadow-red-600/30"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-red-600 hover:bg-red-500 text-white font-semibold rounded-lg transition-colors shadow-sm shadow-red-600/30 whitespace-nowrap shrink-0 cursor-pointer"
                 title="Edit this project"
               >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit Project</span>
+                <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden min-[420px]:inline">Edit Project</span>
               </button>
             )}
 
@@ -97,15 +114,15 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 onOpenInStudio(studioSceneMap[project.dummySceneStyle] || 'cyberpunk');
                 onClose();
               }}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 rounded-lg transition-colors"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Box className="w-3.5 h-3.5" />
+              <Box className="w-3.5 h-3.5 shrink-0" />
               <span>Launch in 3D Lab</span>
             </button>
 
             <button
               onClick={onClose}
-              className="p-2 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors"
+              className="p-2 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors shrink-0 cursor-pointer"
               aria-label="Close modal"
             >
               <X className="w-5 h-5" />
@@ -114,51 +131,51 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="p-6 overflow-y-auto space-y-6 text-zinc-300">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-6 text-zinc-300">
           {/* Media Inspection Viewport */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               {/* Media Mode Tabs */}
-              <div className="flex items-center gap-1 bg-zinc-900/90 p-1 rounded-lg border border-zinc-800">
+              <div className="flex flex-wrap items-center gap-1 bg-zinc-900/90 p-1 rounded-lg border border-zinc-800 max-w-full">
                 <button
                   onClick={() => setViewMode('video')}
-                  className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 ${
+                  className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                     viewMode === 'video'
                       ? 'bg-red-600 text-white font-semibold shadow-sm shadow-red-600/30'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
-                  <Play className="w-3 h-3 fill-current" />
+                  <Play className="w-3 h-3 fill-current shrink-0" />
                   <span>Cinematic Reel</span>
                 </button>
                 <button
                   onClick={() => setViewMode('slider')}
-                  className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 ${
+                  className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                     viewMode === 'slider'
                       ? 'bg-red-600 text-white font-semibold shadow-sm shadow-red-600/30'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
-                  <Sliders className="w-3 h-3" />
+                  <Sliders className="w-3 h-3 shrink-0" />
                   <span>A/B Split Slider</span>
                 </button>
 
                 {project.customImageUrl && (
                   <button
                     onClick={() => setViewMode('image' as any)}
-                    className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 ${
+                    className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                       viewMode === ('image' as any)
                         ? 'bg-red-600 text-white font-semibold shadow-sm shadow-red-600/30'
                         : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
-                    <Compass className="w-3 h-3" />
+                    <Compass className="w-3 h-3 shrink-0" />
                     <span>Uploaded Artwork</span>
                   </button>
                 )}
               </div>
 
-              <span className="text-xs font-mono text-zinc-500 hidden sm:inline">
+              <span className="text-xs font-mono text-zinc-500 hidden sm:inline whitespace-nowrap">
                 Interactive real-time preview · 60 FPS
               </span>
             </div>
@@ -218,7 +235,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 <h4 className="text-xs font-mono text-red-500 uppercase tracking-wider">
                   01. Creative Intent & Player Experience
                 </h4>
-                <p className="text-sm text-zinc-300 leading-relaxed mt-1.5 text-justify">
+                <p className="text-sm text-zinc-300 leading-relaxed mt-1.5">
                   {project.creativeIntent}
                 </p>
               </div>
@@ -227,14 +244,14 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               {project.gameplayDesign && (
                 <div className="p-4 bg-zinc-900/80 border border-zinc-800 rounded-xl space-y-3">
                   <h4 className="text-xs font-mono font-bold text-red-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Compass className="w-3.5 h-3.5 text-red-500" />
+                    <Compass className="w-3.5 h-3.5 text-red-500 shrink-0" />
                     <span>02. Core Game Design & Mechanics Loop</span>
                   </h4>
 
                   {project.gameplayDesign.coreLoop && (
                     <div>
                       <span className="text-[10px] font-mono text-zinc-400 uppercase">Core Loop:</span>
-                      <p className="text-xs font-mono text-zinc-100 mt-0.5 bg-black/60 p-2.5 rounded-lg border border-zinc-800 leading-relaxed text-justify">
+                      <p className="text-xs font-mono text-zinc-100 mt-0.5 bg-black/60 p-2.5 rounded-lg border border-zinc-800 leading-relaxed break-words">
                         {project.gameplayDesign.coreLoop}
                       </p>
                     </div>
@@ -247,7 +264,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                         {project.gameplayDesign.playerVerbs.map((verb, idx) => (
                           <span
                             key={idx}
-                            className="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-700 text-[11px] font-mono text-zinc-200"
+                            className="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-700 text-[11px] font-mono text-zinc-200 whitespace-nowrap"
                           >
                             {verb}
                           </span>
@@ -259,14 +276,14 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                   {project.gameplayDesign.progressionEconomy && (
                     <div className="text-xs">
                       <span className="text-[10px] font-mono text-zinc-400 uppercase">Economy & Constraints:</span>
-                      <p className="text-xs text-zinc-300 mt-0.5 text-justify leading-relaxed">{project.gameplayDesign.progressionEconomy}</p>
+                      <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">{project.gameplayDesign.progressionEconomy}</p>
                     </div>
                   )}
 
                   {project.gameplayDesign.feelAndJuice && (
                     <div className="text-xs">
                       <span className="text-[10px] font-mono text-zinc-400 uppercase">Game Feel & Juice:</span>
-                      <p className="text-xs text-zinc-300 mt-0.5 text-justify leading-relaxed">{project.gameplayDesign.feelAndJuice}</p>
+                      <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">{project.gameplayDesign.feelAndJuice}</p>
                     </div>
                   )}
                 </div>
@@ -276,7 +293,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 <h4 className="text-xs font-mono text-red-500 uppercase tracking-wider">
                   03. Technical Challenge & Envelope
                 </h4>
-                <p className="text-sm text-zinc-300 leading-relaxed mt-1.5 text-justify">
+                <p className="text-sm text-zinc-300 leading-relaxed mt-1.5">
                   {project.technicalChallenge}
                 </p>
               </div>
@@ -285,7 +302,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 <h4 className="text-xs font-mono text-red-500 uppercase tracking-wider">
                   04. Technical & Design Solution
                 </h4>
-                <p className="text-sm text-zinc-300 leading-relaxed mt-1.5 text-justify">
+                <p className="text-sm text-zinc-300 leading-relaxed mt-1.5">
                   {project.solution}
                 </p>
               </div>
@@ -301,31 +318,31 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 </h4>
 
                 <div className="space-y-2 text-xs font-mono">
-                  <div className="flex justify-between pb-1.5 border-b border-zinc-800">
-                    <span className="text-zinc-500">Key Light:</span>
-                    <span className="text-zinc-300 text-right">{project.lightingSetup.keyLight}</span>
+                  <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
+                    <span className="text-zinc-500 shrink-0">Key Light:</span>
+                    <span className="text-zinc-300 text-right min-w-0 break-words">{project.lightingSetup.keyLight}</span>
                   </div>
-                  <div className="flex justify-between pb-1.5 border-b border-zinc-800">
-                    <span className="text-zinc-500">Fill / Indirect:</span>
-                    <span className="text-zinc-300 text-right">{project.lightingSetup.fillBounce}</span>
+                  <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
+                    <span className="text-zinc-500 shrink-0">Fill / Indirect:</span>
+                    <span className="text-zinc-300 text-right min-w-0 break-words">{project.lightingSetup.fillBounce}</span>
                   </div>
-                  <div className="flex justify-between pb-1.5 border-b border-zinc-800">
-                    <span className="text-zinc-500">Volumetric Fog:</span>
-                    <span className="text-zinc-300 text-right">{project.lightingSetup.volumetricFog}</span>
+                  <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
+                    <span className="text-zinc-500 shrink-0">Volumetric Fog:</span>
+                    <span className="text-zinc-300 text-right min-w-0 break-words">{project.lightingSetup.volumetricFog}</span>
                   </div>
-                  <div className="flex justify-between pb-1.5 border-b border-zinc-800">
-                    <span className="text-zinc-500">Exposure:</span>
-                    <span className="text-zinc-300">{project.lightingSetup.exposureEV}</span>
+                  <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
+                    <span className="text-zinc-500 shrink-0">Exposure:</span>
+                    <span className="text-zinc-300 text-right min-w-0 break-words tabular-nums">{project.lightingSetup.exposureEV}</span>
                   </div>
 
                   {/* Palette Swatches */}
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-zinc-500">Color Palette:</span>
-                    <div className="flex items-center gap-1.5">
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <span className="text-zinc-500 shrink-0">Color Palette:</span>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {project.lightingSetup.colorPalette.map((color, i) => (
                         <div
                           key={i}
-                          className="w-4 h-4 rounded border border-zinc-700"
+                          className="w-4 h-4 rounded border border-zinc-700 shrink-0"
                           style={{ backgroundColor: color }}
                           title={color}
                         />
@@ -339,26 +356,26 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               {project.levelDesign && (
                 <div className="p-4 bg-zinc-900/60 border border-zinc-800 rounded-xl space-y-3">
                   <h4 className="text-xs font-mono font-semibold text-zinc-200 flex items-center gap-1.5">
-                    <Compass className="w-3.5 h-3.5 text-zinc-200" />
+                    <Compass className="w-3.5 h-3.5 text-zinc-200 shrink-0" />
                     <span>Level Geometry & Player Flow</span>
                   </h4>
 
                   <div className="space-y-2 text-xs font-mono">
-                    <div className="flex justify-between pb-1.5 border-b border-zinc-800">
-                      <span className="text-zinc-500">Flow Topology:</span>
-                      <span className="text-zinc-300 text-right">{project.levelDesign.flowTopology}</span>
+                    <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
+                      <span className="text-zinc-500 shrink-0">Flow Topology:</span>
+                      <span className="text-zinc-300 text-right min-w-0 break-words">{project.levelDesign.flowTopology}</span>
                     </div>
-                    <div className="flex justify-between pb-1.5 border-b border-zinc-800">
-                      <span className="text-zinc-500">Sightlines:</span>
-                      <span className="text-zinc-300 text-right max-w-[240px] truncate">{project.levelDesign.sightlines}</span>
+                    <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
+                      <span className="text-zinc-500 shrink-0">Sightlines:</span>
+                      <span className="text-zinc-300 text-right min-w-0 break-words">{project.levelDesign.sightlines}</span>
                     </div>
-                    <div className="flex justify-between pb-1.5 border-b border-zinc-800">
-                      <span className="text-zinc-500">Verticality:</span>
-                      <span className="text-zinc-300">{project.levelDesign.verticalityLayers} Distinct Layers</span>
+                    <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
+                      <span className="text-zinc-500 shrink-0">Verticality:</span>
+                      <span className="text-zinc-300 text-right whitespace-nowrap tabular-nums">{project.levelDesign.verticalityLayers} Distinct Layers</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-zinc-500">Combat Encounters:</span>
-                      <span className="text-zinc-300">{project.levelDesign.combatEncounters} Arenas</span>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-zinc-500 shrink-0">Combat Encounters:</span>
+                      <span className="text-zinc-300 text-right whitespace-nowrap tabular-nums">{project.levelDesign.combatEncounters} Arenas</span>
                     </div>
                   </div>
                 </div>
@@ -368,10 +385,19 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3.5 border-t border-zinc-800/80 bg-zinc-900/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 text-xs text-zinc-500 font-mono">
-            <span>Tags:</span>
-            <span>{project.tags.join(' · ')}</span>
+        <div className="px-4 sm:px-6 py-3.5 border-t border-zinc-800/80 bg-zinc-900/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 font-mono min-w-0">
+            <span className="shrink-0">Tags:</span>
+            {project.tags.map((tag, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && (
+                  <span aria-hidden="true" className="text-zinc-700 shrink-0">
+                    ·
+                  </span>
+                )}
+                <span className="whitespace-nowrap">{tag}</span>
+              </React.Fragment>
+            ))}
           </div>
 
           <button
@@ -379,10 +405,10 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               onOpenInStudio(studioSceneMap[project.dummySceneStyle] || 'cyberpunk');
               onClose();
             }}
-            className="px-4 py-2 text-xs font-medium bg-red-600 hover:bg-red-500 text-white rounded-lg flex items-center gap-1.5 transition-colors font-sans shadow-sm shadow-red-600/30"
+            className="px-4 py-2 text-xs font-medium bg-red-600 hover:bg-red-500 text-white rounded-lg flex items-center gap-1.5 transition-colors font-sans shadow-sm shadow-red-600/30 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>Open in 3D Lighting Workbench</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
           </button>
         </div>
       </div>

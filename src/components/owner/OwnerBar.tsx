@@ -82,7 +82,7 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
   onOpenParallaxEditor,
 }) => {
   return (
-    <div className="print:hidden bg-zinc-950/98 border-b border-red-950/80 text-zinc-200 py-2 text-xs font-mono sticky top-0 z-50">
+    <div className="print:hidden bg-zinc-950/98 border-b border-zinc-800/90 text-zinc-200 py-2 text-xs font-mono sticky top-0 z-50">
       <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 flex flex-wrap items-center justify-between gap-3">
         {/* Left: Owner identity & GitHub Contents API status */}
         <div className="flex flex-wrap items-center gap-2.5">
@@ -91,8 +91,8 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
           <span className="text-zinc-400">{ownerEmail}</span>
 
           {hasUnsavedChanges && (
-            <span className="inline-flex items-center gap-1.5 text-amber-300 border-l border-zinc-800 pl-2.5 text-[11px]">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 text-red-300 border-l border-zinc-800 pl-2.5 text-[11px]">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.9)]" />
               <span>Uncommitted edits</span>
             </span>
           )}
@@ -103,14 +103,14 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
               onClick={onOpenGitHubSync}
               className={`inline-flex items-center gap-1.5 border-l border-zinc-800 pl-2.5 text-[11px] cursor-pointer transition-colors ${
                 githubSyncState === 'committed'
-                  ? 'text-emerald-400 hover:text-emerald-300'
+                  ? 'text-red-300 hover:text-white'
                   : githubSyncState === 'committing' || githubSyncState === 'checking'
-                  ? 'text-amber-300'
+                  ? 'text-red-400'
                   : githubSyncState === 'local-saved'
-                  ? 'text-sky-300 hover:text-sky-200'
+                  ? 'text-zinc-300 hover:text-white'
                   : githubSyncState === 'error'
-                  ? 'text-red-400 hover:text-red-300'
-                  : 'text-amber-300 hover:text-white'
+                  ? 'text-red-400 hover:text-red-200'
+                  : 'text-red-300 hover:text-white'
               }`}
               title={
                 githubRepoLabel
@@ -149,10 +149,10 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
 
           {isTrustedDevice && trustedRemainingMs > 0 && (
             <span
-              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-950/45 border border-emerald-700/50 text-emerald-300 text-[10px] font-mono tabular-nums"
+              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-950/55 border border-red-800/60 text-red-300 text-[10px] font-mono tabular-nums"
               title="Trusted device Quick Unlock window (strictly capped at 10 minutes max)"
             >
-              <Clock className="w-3 h-3 text-emerald-400 shrink-0" />
+              <Clock className="w-3 h-3 text-red-400 shrink-0" />
               <span>Trusted: {formatTrustedRemaining(trustedRemainingMs)}</span>
             </span>
           )}
@@ -168,68 +168,68 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={onAddNewProject}
-            className="flex items-center gap-1.5 px-3 py-1 bg-red-600 hover:bg-red-500 text-white font-sans font-medium rounded-lg transition-colors text-xs shadow-sm shadow-red-600/30"
+            className="flex items-center gap-1.5 px-3 py-1 bg-red-600 hover:bg-red-500 text-white font-sans font-medium rounded-lg transition-colors text-xs shadow-sm shadow-red-600/30 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Add Project</span>
           </button>
 
           {onAddNewMilestone && (
             <button
               onClick={onAddNewMilestone}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors text-xs"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors text-xs whitespace-nowrap shrink-0 cursor-pointer"
               title="Add a new career milestone with photo to Resume timeline"
             >
-              <Plus className="w-3.5 h-3.5 text-red-400" />
+              <Plus className="w-3.5 h-3.5 text-red-400 shrink-0" />
               <span>+ Milestone</span>
             </button>
           )}
 
           <button
             onClick={onAddNewSection}
-            className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-red-400 border border-red-900/50 rounded-lg transition-colors text-xs"
+            className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-red-400 border border-red-900/50 rounded-lg transition-colors text-xs whitespace-nowrap shrink-0 cursor-pointer"
             title="Create a new custom showcase section in any tab"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>+ Add Section</span>
           </button>
 
           <button
             onClick={onOpenSectionManager}
-            className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             title="Manage and reorder custom sections across all tabs"
           >
-            <Layers className="w-3.5 h-3.5 text-red-400" />
+            <Layers className="w-3.5 h-3.5 text-red-400 shrink-0" />
             <span>Manage Sections</span>
           </button>
 
           <button
             onClick={onOpenResumeUploader}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               hasCustomResumePdf
                 ? 'bg-zinc-900 border-zinc-700 text-zinc-200 hover:bg-zinc-800'
                 : 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border-zinc-800'
             }`}
             title="Upload or replace your Resume PDF file"
           >
-            <FileText className="w-3.5 h-3.5 text-red-400" />
+            <FileText className="w-3.5 h-3.5 text-red-400 shrink-0" />
             <span>{hasCustomResumePdf ? 'Resume PDF (Uploaded)' : 'Upload Resume PDF'}</span>
           </button>
 
           <button
             onClick={onOpenAllLinesEditor}
-            className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             title="Open master control to edit every line of text across all sections"
           >
-            <Type className="w-3.5 h-3.5 text-red-400" />
+            <Type className="w-3.5 h-3.5 text-red-400 shrink-0" />
             <span>Edit All Lines</span>
           </button>
 
           <button
             onClick={onEditProfile}
-            className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Edit3 className="w-3.5 h-3.5 text-red-400" />
+            <Edit3 className="w-3.5 h-3.5 text-red-400 shrink-0" />
             <span>Profile &amp; Bio</span>
           </button>
 
@@ -237,10 +237,10 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
             <button
               type="button"
               onClick={onOpenParallaxEditor}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="Customize interactive parallax background strength, grid, glow, and dust motes"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-red-400" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-red-400 shrink-0" />
               <span>Parallax</span>
             </button>
           )}
@@ -248,10 +248,10 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
           {onOpenSecurity && (
             <button
               onClick={onOpenSecurity}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="Manage private 2FA QR pairing and owner passcode"
             >
-              <QrCode className="w-3.5 h-3.5 text-red-400" />
+              <QrCode className="w-3.5 h-3.5 text-red-400 shrink-0" />
               <span>2FA &amp; Security</span>
             </button>
           )}
@@ -260,52 +260,52 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
             <button
               type="button"
               onClick={onOpenGitHubSync}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 githubSyncState === 'committed'
-                  ? 'bg-emerald-950/35 hover:bg-emerald-900/40 text-emerald-300 border-emerald-800/60'
+                  ? 'bg-red-950/55 hover:bg-red-900/55 text-red-200 border-red-700/65'
                   : 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border-red-900/50'
               }`}
               title="Manage direct GitHub data.json commits & Vercel GITHUB_TOKEN setup"
             >
-              <GitBranch className="w-3.5 h-3.5 text-red-400" />
+              <GitBranch className="w-3.5 h-3.5 text-red-400 shrink-0" />
               <span>GitHub Sync</span>
             </button>
           )}
 
           <button
             onClick={onTogglePreview}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isPreviewMode
                 ? 'bg-white text-zinc-950 border-white font-medium'
                 : 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border-zinc-800'
             }`}
             title="Toggle between owner edit mode and visitor preview"
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-3.5 h-3.5 shrink-0" />
             <span>{isPreviewMode ? 'Exit Preview' : 'Visitor View'}</span>
           </button>
 
           <button
             onClick={onExportBackup}
-            className="flex items-center gap-1 px-2 py-1 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-lg transition-colors"
+            className="flex items-center gap-1 px-2 py-1 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             title="Export complete portfolio as JSON"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">Export</span>
           </button>
 
           <button
             onClick={onImportBackup}
-            className="flex items-center gap-1 px-2 py-1 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-lg transition-colors"
+            className="flex items-center gap-1 px-2 py-1 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             title="Import portfolio JSON backup"
           >
-            <Upload className="w-3.5 h-3.5" />
+            <Upload className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">Import</span>
           </button>
 
           <button
             onClick={onResetDefaults}
-            className="flex items-center gap-1 px-2 py-1 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 rounded-lg transition-colors"
+            className="flex items-center gap-1 px-2 py-1 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 rounded-lg transition-colors shrink-0 cursor-pointer"
             title="Reset to factory defaults"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -314,17 +314,17 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
           {onSaveChanges && (
             <button
               onClick={onSaveChanges}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 hasUnsavedChanges
-                  ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-500/50'
+                  ? 'bg-gradient-to-r from-[#1a0507] via-red-900/80 to-red-600/85 hover:from-[#26070a] hover:to-red-500 text-white border-red-500/70 shadow-sm shadow-red-600/30'
                   : 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border-zinc-800'
               }`}
               title="Commit current data.json changes directly to GitHub via /api/github-content"
             >
               {githubSyncState === 'committing' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-red-400 shrink-0" />
               ) : (
-                <Save className="w-3.5 h-3.5 text-amber-400" />
+                <Save className="w-3.5 h-3.5 text-red-400 shrink-0" />
               )}
               <span>Save &amp; Commit</span>
             </button>
@@ -332,20 +332,20 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
 
           <button
             onClick={onLogout}
-            className="flex items-center gap-1 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-lg transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             title="Close Owner Mode (prompts to save & commit if edits were made)"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>Close Owner Mode</span>
           </button>
 
           {onForgetDevice && (
             <button
               onClick={onForgetDevice}
-              className="flex items-center gap-1 px-2.5 py-1 bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/60 rounded-lg transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1 bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="Completely hide the owner button on this device"
             >
-              <EyeOff className="w-3.5 h-3.5" />
+              <EyeOff className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden lg:inline">Hide Button on Device</span>
             </button>
           )}

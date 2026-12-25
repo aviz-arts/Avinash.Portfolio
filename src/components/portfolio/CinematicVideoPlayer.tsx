@@ -183,21 +183,21 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
       )}
 
       {/* Top Bar Video Reel Metadata */}
-      <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none z-10">
-        <div className="flex items-center gap-2 bg-black/80 px-2.5 py-1 rounded text-xs font-mono text-zinc-200 border border-white/10">
-          <span className="text-red-500 font-semibold">{videoUrl ? 'UPLOADED REEL' : 'CINEMATIC REEL'}</span>
-          <span className="text-zinc-600">·</span>
-          <span>{title}</span>
+      <div className="absolute top-3 inset-x-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
+        <div className="flex items-center gap-2 bg-black/80 px-2.5 py-1 rounded text-[11px] sm:text-xs font-mono text-zinc-200 border border-white/10 max-w-full min-w-0">
+          <span className="text-red-500 font-semibold whitespace-nowrap shrink-0">{videoUrl ? 'UPLOADED REEL' : 'CINEMATIC REEL'}</span>
+          <span className="text-zinc-600 shrink-0">·</span>
+          <span className="truncate min-w-0">{title}</span>
         </div>
 
         {/* Live pass selector directly on reel (available for procedural scenes) */}
         {!videoUrl && (
-          <div className="pointer-events-auto flex items-center gap-1 bg-black/80 p-1 rounded-lg border border-white/10">
+          <div className="pointer-events-auto flex items-center gap-1 bg-black/80 p-1 rounded-lg border border-white/10 max-w-full overflow-x-auto">
             {(['final', 'clay', 'normals', 'roughness'] as PassType[]).map((pass) => (
               <button
                 key={pass}
                 onClick={() => setSelectedPass(pass)}
-                className={`px-2 py-0.5 text-[10px] font-mono rounded capitalize transition-colors ${
+                className={`px-2 py-0.5 text-[10px] font-mono rounded capitalize transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   selectedPass === pass
                     ? 'bg-red-600 text-white font-semibold shadow-sm'
                     : 'text-zinc-400 hover:text-zinc-200'
@@ -233,11 +233,11 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
           className="w-full h-1.5 bg-zinc-700/80 rounded-lg appearance-none cursor-pointer accent-red-500"
         />
 
-        <div className="flex items-center justify-between text-xs font-mono text-zinc-300">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-zinc-300">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <button
               onClick={() => setIsPlaying(!isPlaying)}
-              className="p-1 hover:text-red-400 transition-colors"
+              className="p-1 hover:text-red-400 transition-colors cursor-pointer"
               aria-label={isPlaying ? 'Pause' : 'Play'}
             >
               {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
@@ -254,7 +254,7 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
                   if (ctx) drawProceduralScene(ctx, 960, 540, style, selectedPass, 0);
                 }
               }}
-              className="p-1 hover:text-red-400 transition-colors"
+              className="p-1 hover:text-red-400 transition-colors cursor-pointer"
               aria-label="Replay"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -263,27 +263,27 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
             {videoUrl && (
               <button
                 onClick={() => setIsMuted(!isMuted)}
-                className="p-1 hover:text-red-400 transition-colors"
+                className="p-1 hover:text-red-400 transition-colors cursor-pointer"
                 aria-label={isMuted ? 'Unmute' : 'Mute'}
               >
                 {isMuted ? <VolumeX className="w-4 h-4 text-zinc-400" /> : <Volume2 className="w-4 h-4 text-red-400" />}
               </button>
             )}
 
-            <span className="tabular-nums">
+            <span className="tabular-nums whitespace-nowrap">
               {formatTime(currentTime)} / {formatTime(videoDuration)}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setPlaybackSpeed(playbackSpeed === 1 ? 0.5 : 1)}
-              className="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300"
+              className="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300 whitespace-nowrap cursor-pointer"
             >
               {playbackSpeed}x Speed
             </button>
-            <span className="text-zinc-500">|</span>
-            <span className="text-[11px] text-zinc-400">{videoUrl ? 'Custom Video MP4' : 'UE5 4K Pro-Res'}</span>
+            <span className="hidden sm:inline text-zinc-500">|</span>
+            <span className="hidden sm:inline text-[11px] text-zinc-400 whitespace-nowrap">{videoUrl ? 'Custom Video MP4' : 'UE5 4K Pro-Res'}</span>
           </div>
         </div>
       </div>

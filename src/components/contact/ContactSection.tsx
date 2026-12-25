@@ -229,21 +229,21 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   };
 
   const renderEmailCard = () => (
-    <div className="relative group h-full bg-zinc-950/95 hover:bg-zinc-900/95 border border-zinc-800/90 hover:border-red-500/60 rounded-3xl p-7 transition-all duration-300 shadow-xl flex flex-col justify-between">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="w-12 h-12 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-red-500 group-hover:scale-105 group-hover:border-red-500/40 transition-all duration-300">
+    <div className="relative group h-full bg-zinc-950/95 hover:bg-zinc-900/95 border border-zinc-800/90 hover:border-red-500/60 rounded-3xl p-5 sm:p-7 transition-all duration-300 shadow-xl flex flex-col justify-between min-w-0">
+      <div className="space-y-4 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="w-12 h-12 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-red-500 group-hover:scale-105 group-hover:border-red-500/40 transition-all duration-300 shrink-0">
             <Mail className="w-5 h-5 text-red-500" />
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handleCopyEmail}
-              className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-white bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-white bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               title="Copy email address"
             >
-              {copiedEmail ? <Check className="w-3.5 h-3.5 text-red-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedEmail ? <Check className="w-3.5 h-3.5 text-red-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
               <span>{copiedEmail ? 'Copied' : 'Copy'}</span>
             </button>
             {isOwner && (
@@ -280,7 +280,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         </div>
 
         {(isOwner || (siteContent.contactEmailNote ?? 'Best for project inquiries and collaborations. I typically respond within 24-48 hours.')) && (
-          <p className="text-xs text-zinc-400 leading-relaxed font-light text-justify">
+          <p className="text-xs text-zinc-400 leading-relaxed font-light">
             <EditableText
               value={
                 siteContent.contactEmailNote ??
@@ -296,15 +296,15 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         )}
       </div>
 
-      <div className="pt-6 mt-4 border-t border-zinc-900 flex items-center justify-between">
+      <div className="pt-6 mt-4 border-t border-zinc-900 flex flex-wrap items-center justify-between gap-2">
         <a
           href={`mailto:${email}?subject=Game%20Design%20%2F%20Lighting%20Inquiry`}
-          className="text-xs font-mono text-red-400 hover:text-red-300 flex items-center gap-1.5 transition-colors"
+          className="text-xs font-mono text-red-400 hover:text-red-300 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
         >
           <span>Compose Mail</span>
-          <ExternalLink className="w-3.5 h-3.5" />
+          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
         </a>
-        <span className="text-[11px] font-mono text-zinc-500">
+        <span className="text-[11px] font-mono text-zinc-500 whitespace-nowrap">
           <EditableText
             value={siteContent.contactEmailCardBadge ?? 'Fast Turnaround'}
             onChange={(v) => handleUpdate('contactEmailCardBadge', v)}
@@ -318,28 +318,28 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   );
 
   const renderPhoneCard = () => (
-    <div className="relative group h-full bg-zinc-950/95 hover:bg-zinc-900/95 border border-zinc-800/90 hover:border-red-500/60 rounded-3xl p-7 transition-all duration-300 shadow-xl flex flex-col justify-between">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="w-12 h-12 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-red-500 group-hover:scale-105 group-hover:border-red-500/40 transition-all duration-300">
+    <div className="relative group h-full bg-zinc-950/95 hover:bg-zinc-900/95 border border-zinc-800/90 hover:border-red-500/60 rounded-3xl p-5 sm:p-7 transition-all duration-300 shadow-xl flex flex-col justify-between min-w-0">
+      <div className="space-y-4 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="w-12 h-12 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex items-center justify-center text-red-500 group-hover:scale-105 group-hover:border-red-500/40 transition-all duration-300 shrink-0">
             <Phone className="w-5 h-5 text-red-500" />
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handleCopyPhone}
-              className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-white bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-white bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               title="Copy phone number"
             >
-              {copiedPhone ? <Check className="w-3.5 h-3.5 text-red-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedPhone ? <Check className="w-3.5 h-3.5 text-red-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
               <span>{copiedPhone ? 'Copied' : 'Copy'}</span>
             </button>
             {isOwner && (
               <button
                 type="button"
                 onClick={() => handleUpdate('contactShowPhoneCard', false)}
-                className="p-1.5 text-zinc-500 hover:text-red-400 bg-zinc-900/90 border border-zinc-800 rounded-lg transition-colors cursor-pointer"
+                className="p-1.5 text-zinc-500 hover:text-red-400 bg-zinc-900/90 border border-zinc-800 rounded-lg transition-colors cursor-pointer shrink-0"
                 title="Remove Phone Card"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -358,7 +358,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               as="span"
             />
           </div>
-          <div className="text-lg sm:text-xl font-display font-bold text-white group-hover:text-red-400 transition-colors mt-0.5">
+          <div className="text-lg sm:text-xl font-display font-bold text-white group-hover:text-red-400 transition-colors mt-0.5 break-words tabular-nums">
             <EditableText
               value={phone}
               onChange={(v) => handleUpdate('contactPhone', v)}
@@ -369,7 +369,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         </div>
 
         {(isOwner || (siteContent.contactPhoneNote ?? 'For urgent matters or quick calls. Available during IST business hours.')) && (
-          <p className="text-xs text-zinc-400 leading-relaxed font-light text-justify">
+          <p className="text-xs text-zinc-400 leading-relaxed font-light">
             <EditableText
               value={
                 siteContent.contactPhoneNote ??
@@ -385,15 +385,15 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         )}
       </div>
 
-      <div className="pt-6 mt-4 border-t border-zinc-900 flex items-center justify-between">
+      <div className="pt-6 mt-4 border-t border-zinc-900 flex flex-wrap items-center justify-between gap-2">
         <a
           href={`tel:${phone.replace(/\s+/g, '')}`}
-          className="text-xs font-mono text-red-400 hover:text-red-300 flex items-center gap-1.5 transition-colors"
+          className="text-xs font-mono text-red-400 hover:text-red-300 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
         >
           <span>Direct Dial / WhatsApp</span>
-          <ExternalLink className="w-3.5 h-3.5" />
+          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
         </a>
-        <span className="text-[11px] font-mono text-zinc-500">
+        <span className="text-[11px] font-mono text-zinc-500 whitespace-nowrap">
           <EditableText
             value={siteContent.contactPhoneCardBadge ?? 'IST Business Hours'}
             onChange={(v) => handleUpdate('contactPhoneCardBadge', v)}
@@ -463,9 +463,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
       return renderWrapper(
         'contact:form',
         <div className="w-full bg-zinc-950/95 border border-zinc-800/90 rounded-3xl p-5 sm:p-8 shadow-2xl">
-          <div className="flex items-center justify-between gap-2 mb-6">
-            <div className="flex items-center gap-2">
-              <MessageSquare className="w-5 h-5 text-red-500" />
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+            <div className="flex items-center gap-2 min-w-0">
+              <MessageSquare className="w-5 h-5 text-red-500 shrink-0" />
               <h3 className="text-lg font-display font-bold text-white">
                 <EditableText
                   value={siteContent.contactFormTitle ?? 'Send Direct Message'}
@@ -480,10 +480,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               <button
                 type="button"
                 onClick={() => handleUpdate('contactShowForm', false)}
-                className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-red-400 bg-zinc-900 border border-zinc-800 rounded-lg flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-red-400 bg-zinc-900 border border-zinc-800 rounded-lg flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                 title="Remove Inquiry Form section"
               >
-                <Trash2 className="w-3 h-3" />
+                <Trash2 className="w-3 h-3 shrink-0" />
                 <span>Remove Form</span>
               </button>
             )}
@@ -601,16 +601,16 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                   <label className="block text-xs font-mono text-zinc-400">Project Focus / Role</label>
                   {isOwner && (
                     <button
                       type="button"
                       onClick={() => setIsOptionsEditorOpen(true)}
-                      className="text-[11px] font-mono text-red-400 hover:text-red-300 bg-red-950/60 hover:bg-red-900/60 border border-red-800/60 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="text-[11px] font-mono text-red-400 hover:text-red-300 bg-red-950/60 hover:bg-red-900/60 border border-red-800/60 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       title="Edit dropdown options for project focus"
                     >
-                      <Sliders className="w-3 h-3 text-red-400" />
+                      <Sliders className="w-3 h-3 text-red-400 shrink-0" />
                       <span>Edit Options ({projectOptions.length})</span>
                     </button>
                   )}
@@ -627,12 +627,12 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                   ))}
                 </select>
                 {isOwner && (
-                  <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-zinc-500">
                     <span>Owner Mode: Click "Edit Options" to add, edit or remove choices</span>
                     <button
                       type="button"
                       onClick={() => setIsOptionsEditorOpen(true)}
-                      className="text-red-400 hover:underline cursor-pointer"
+                      className="text-red-400 hover:underline cursor-pointer whitespace-nowrap shrink-0"
                     >
                       Customize options &rarr;
                     </button>

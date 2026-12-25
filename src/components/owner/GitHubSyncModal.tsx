@@ -182,39 +182,39 @@ export const GitHubSyncModal: React.FC<GitHubSyncModalProps> = ({
   const statusBadge = () => {
     if (syncStatus === 'committed') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/50 border border-emerald-700/60 text-emerald-300 text-xs font-mono">
-          <CheckCircle2 className="w-3.5 h-3.5" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700/80 text-zinc-100 text-xs font-mono">
+          <CheckCircle2 className="w-3.5 h-3.5 text-red-500" />
           <span>Committed to GitHub</span>
         </span>
       );
     }
     if (syncStatus === 'committing' || syncStatus === 'checking') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-950/50 border border-amber-700/60 text-amber-300 text-xs font-mono">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-950/55 border border-red-800/60 text-red-300 text-xs font-mono">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-red-400" />
           <span>{syncStatus === 'committing' ? 'Committing data.json...' : 'Checking GitHub...'}</span>
         </span>
       );
     }
     if (syncStatus === 'local-saved') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-950/50 border border-sky-700/60 text-sky-300 text-xs font-mono">
-          <FileJson className="w-3.5 h-3.5" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-950/90 border border-red-900/60 text-zinc-200 text-xs font-mono">
+          <FileJson className="w-3.5 h-3.5 text-red-400" />
           <span>Saved to Local data.json</span>
         </span>
       );
     }
     if (syncStatus === 'error') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-950/50 border border-red-700/60 text-red-300 text-xs font-mono">
-          <AlertTriangle className="w-3.5 h-3.5" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-950/70 border border-red-600/70 text-red-200 text-xs font-mono">
+          <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
           <span>Commit Error</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs font-mono">
-        <AlertTriangle className="w-3.5 h-3.5" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-950/45 border border-red-800/60 text-red-300 text-xs font-mono">
+        <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
         <span>Vercel Env Token Needed</span>
       </span>
     );
@@ -287,8 +287,8 @@ export const GitHubSyncModal: React.FC<GitHubSyncModalProps> = ({
             <div
               className={`p-3 rounded-xl border text-xs font-mono flex items-start gap-2.5 ${
                 feedback.type === 'ok'
-                  ? 'bg-emerald-950/35 border-emerald-800/60 text-emerald-300'
-                  : 'bg-red-950/40 border-red-800/60 text-red-300'
+                  ? 'bg-zinc-900/80 border-zinc-700 text-zinc-100'
+                  : 'bg-zinc-900/80 border-red-800/60 text-red-300'
               }`}
             >
               {feedback.type === 'ok' ? (
@@ -324,7 +324,7 @@ export const GitHubSyncModal: React.FC<GitHubSyncModalProps> = ({
                   </div>
                   <div className="p-2.5 rounded-lg bg-zinc-950/80 border border-zinc-800/80">
                     <div className="text-zinc-500 text-[10px] uppercase">Server GITHUB_TOKEN</div>
-                    <div className={repoInfo.hasToken ? 'text-emerald-400 mt-0.5' : 'text-amber-300 mt-0.5'}>
+                    <div className={repoInfo.hasToken ? 'text-red-300 mt-0.5' : 'text-red-400/90 mt-0.5'}>
                       {repoInfo.hasToken ? 'Configured in Server Env' : 'Missing in Server Env'}
                     </div>
                   </div>
@@ -339,7 +339,7 @@ export const GitHubSyncModal: React.FC<GitHubSyncModalProps> = ({
                 </div>
 
                 {lastCommitSha && (
-                  <div className="flex items-center justify-between gap-2 pt-1 text-xs font-mono text-emerald-300">
+                  <div className="flex items-center justify-between gap-2 pt-1 text-xs font-mono text-red-200">
                     <span className="flex items-center gap-1.5">
                       <GitCommit className="w-3.5 h-3.5" />
                       <span>Latest Commit: {lastCommitSha.slice(0, 7)}</span>
@@ -370,7 +370,7 @@ export const GitHubSyncModal: React.FC<GitHubSyncModalProps> = ({
                 <label className="block text-xs font-mono text-zinc-400">
                   GitHub Commit Message
                   {hasUnsavedChanges && (
-                    <span className="ml-2 text-amber-300">(Unsaved edits pending)</span>
+                    <span className="ml-2 text-red-400">(Unsaved edits pending)</span>
                   )}
                 </label>
                 <input
@@ -413,8 +413,8 @@ export const GitHubSyncModal: React.FC<GitHubSyncModalProps> = ({
               </div>
 
               {!repoInfo.configured && (
-                <div className="p-3.5 rounded-xl bg-amber-950/25 border border-amber-800/50 text-xs text-amber-200/90 space-y-1.5 leading-relaxed">
-                  <div className="font-mono font-semibold flex items-center gap-1.5 text-amber-300">
+                <div className="p-3.5 rounded-xl bg-zinc-900/70 border border-zinc-800 text-xs text-zinc-200 space-y-1.5 leading-relaxed">
+                  <div className="font-mono font-semibold flex items-center gap-1.5 text-red-400">
                     <ShieldCheck className="w-4 h-4" />
                     <span>How server-side GitHub commits work safely</span>
                   </div>
@@ -504,7 +504,7 @@ export const GitHubSyncModal: React.FC<GitHubSyncModalProps> = ({
                         className="px-2 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 inline-flex items-center gap-1 shrink-0 cursor-pointer"
                       >
                         {copiedKey === envVar.name ? (
-                          <Check className="w-3 h-3 text-emerald-400" />
+                          <Check className="w-3 h-3 text-red-400" />
                         ) : (
                           <Copy className="w-3 h-3" />
                         )}

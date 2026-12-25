@@ -484,7 +484,7 @@ export const SiteContentEditorModal: React.FC<SiteContentEditorModalProps> = ({
                 </div>
 
                 <div className="p-3 bg-zinc-900/60 border border-zinc-800 rounded-xl space-y-2">
-                  <div className="text-xs font-mono text-rose-400 font-semibold">Card 3: Landmarks</div>
+                  <div className="text-xs font-mono text-red-400 font-semibold">Card 3: Landmarks</div>
                   <input
                     type="text"
                     value={formData.levelCard3Title}

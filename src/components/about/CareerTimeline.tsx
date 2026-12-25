@@ -50,7 +50,6 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
   );
   const [expandedAchievements, setExpandedAchievements] = useState<Record<string, boolean>>({});
   const [newTagDrafts, setNewTagDrafts] = useState<Record<string, string>>({});
-  const [isTimelineInView, setIsTimelineInView] = useState(false);
 
   const spineContainerRef = useRef<HTMLDivElement>(null);
   const beamFillRef = useRef<HTMLDivElement>(null);
@@ -81,10 +80,6 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
 
     beam.style.height = pct;
     tip.style.top = pct;
-
-    // Show floating right-side dot-rail whenever timeline overlaps viewport center
-    const visible = rect.top < vh * 0.85 && rect.bottom > vh * 0.15;
-    setIsTimelineInView((prev) => (prev === visible ? prev : visible));
 
     // Pick closest milestone to the viewport focal line for backdrop cross-fade
     let closestId: string | null = null;
@@ -219,13 +214,13 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
   return (
     <div
       id="career-timeline"
-      className="relative rounded-3xl overflow-hidden border border-zinc-800/80 bg-[#050507] px-4 sm:px-8 lg:px-12 py-10 sm:py-14 space-y-10 scroll-mt-20 print:border-zinc-300 print:bg-white print:p-4"
+      className="relative rounded-3xl border border-zinc-800/80 bg-[#050507] px-4 sm:px-8 lg:px-10 xl:px-12 py-10 sm:py-14 space-y-10 scroll-mt-20 print:border-zinc-300 print:bg-white print:p-4"
     >
       {/* Cross-fading Atmospheric Chapter Backdrop */}
       {activeBackdropPhoto && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden print:hidden"
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] print:hidden"
         >
           {milestones.map((m) =>
             m.photoUrl ? (
@@ -366,8 +361,8 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
       )}
 
       {/* Header & Interactive Chapter Index Scrubber */}
-      <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div className="space-y-2">
+      <div className="relative z-10 flex flex-col xl:flex-row xl:items-end justify-between gap-6">
+        <div className="space-y-2 min-w-0">
           {(isOwner ||
             (siteContent?.aboutTimelineKicker ?? 'Chronological Record · Career Progression')) && (
             <div className="text-[11px] font-mono text-red-400 tracking-[0.22em] uppercase font-semibold print:text-red-700">
@@ -398,7 +393,7 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
           {milestones.length > 1 && (
             <nav
               aria-label="Chapter timeline compact jump"
-              className="flex lg:hidden flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-mono"
+              className="flex xl:hidden flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-mono"
             >
               {milestones.map((m, idx) => {
                 const isSelected = activeMilestoneId === m.id;
@@ -440,19 +435,19 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
               <button
                 type="button"
                 onClick={handleAddNewMilestone}
-                className="px-3.5 py-2 bg-red-600 hover:bg-red-500 text-white font-medium rounded-xl text-xs flex items-center gap-1.5 transition-colors font-sans cursor-pointer shadow-sm shadow-red-600/30"
+                className="px-3.5 py-2 bg-red-600 hover:bg-red-500 text-white font-medium rounded-xl text-xs flex items-center gap-1.5 transition-colors font-sans cursor-pointer shadow-sm shadow-red-600/30 whitespace-nowrap shrink-0"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5 shrink-0" />
                 <span>Add Chapter</span>
               </button>
               {onRemoveSection && (
                 <button
                   type="button"
                   onClick={onRemoveSection}
-                  className="px-3 py-2 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-400 hover:text-red-400 border border-zinc-800 rounded-xl text-xs font-mono flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-2 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-400 hover:text-red-400 border border-zinc-800 rounded-xl text-xs font-mono flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   title="Remove Timeline section"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Remove Section</span>
                 </button>
               )}
@@ -479,15 +474,22 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
           )}
         </div>
       ) : (
-        /* Alternating Split-Spine Chapter Timeline */
+        /* Alternating Split-Spine Chapter Timeline + Dedicated Sticky Chapter Rail (xl+) */
+        <div
+          className={`relative z-10 ${
+            milestones.length > 1
+              ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_152px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_168px] 2xl:gap-10'
+              : ''
+          } print:block`}
+        >
         <div
           ref={spineContainerRef}
-          className="relative z-10 pl-8 sm:pl-10 lg:pl-0 space-y-12 lg:space-y-20 print:pl-0 print:space-y-6"
+          className="relative min-w-0 pl-9 sm:pl-11 lg:pl-0 space-y-12 lg:space-y-20 print:pl-0 print:space-y-6"
         >
-          {/* Base Static Spine Rail (left on mobile, dead center on desktop) */}
+          {/* Base Static Spine Rail (left on mobile/tablet, dead center on lg+) */}
           <div
             aria-hidden="true"
-            className="absolute left-[11px] sm:left-[15px] lg:left-1/2 lg:-translate-x-1/2 top-0 bottom-0 w-px bg-zinc-700/60 print:hidden"
+            className="absolute left-[12px] sm:left-[16px] lg:left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-zinc-700/60 print:hidden"
           />
 
           {/* Scroll-Linked Emissive Crimson Spine Beam */}
@@ -495,7 +497,7 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
             ref={beamFillRef}
             aria-hidden="true"
             style={{ height: '0%' }}
-            className="absolute left-[10px] sm:left-[14px] lg:left-1/2 lg:-translate-x-1/2 top-0 w-[2px] bg-gradient-to-b from-red-900 via-red-600 to-red-500 shadow-[0_0_12px_rgba(220,38,38,0.75)] rounded-full transition-[height] duration-150 ease-out print:hidden"
+            className="absolute left-[12px] sm:left-[16px] lg:left-1/2 -translate-x-1/2 top-0 w-[2px] bg-gradient-to-b from-red-900 via-red-600 to-red-500 shadow-[0_0_12px_rgba(220,38,38,0.75)] rounded-full transition-[height] duration-150 ease-out print:hidden"
           />
 
           {/* Leading Crimson Beacon Tip */}
@@ -503,7 +505,7 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
             ref={beamTipRef}
             aria-hidden="true"
             style={{ top: '0%' }}
-            className="absolute left-[11px] sm:left-[15px] lg:left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_3px_rgba(239,68,68,0.85),0_0_20px_6px_rgba(153,27,27,0.5)] pointer-events-none z-20 transition-[top] duration-150 ease-out print:hidden"
+            className="absolute left-[12px] sm:left-[16px] lg:left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_3px_rgba(239,68,68,0.85),0_0_20px_6px_rgba(153,27,27,0.5)] pointer-events-none z-20 transition-[top] duration-150 ease-out print:hidden"
           />
 
           {milestones.map((milestone, index) => {
@@ -512,7 +514,9 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
             const photoOnLeft = index % 2 === 0;
             const isActive = activeMilestoneId === milestone.id;
             const isAchievementsOpen = isOwner || Boolean(expandedAchievements[milestone.id]);
-            const visibleTags = milestone.techStack.filter((t) => isOwner || Boolean(t));
+            const visibleTags = milestone.techStack
+              .map((tech, originalIdx) => ({ tech, originalIdx }))
+              .filter(({ tech }) => isOwner || Boolean(tech.trim()));
 
             const photoPanel = hasPhoto ? (
               <div className="space-y-2 w-full">
@@ -577,14 +581,16 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                 </div>
 
                 {isOwner && (
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-500 px-1 print:hidden">
-                    <EditableText
-                      value={milestone.photoCaption ?? ''}
-                      onChange={(v) => onUpdateMilestone(milestone.id, { photoCaption: v })}
-                      isOwner={isOwner}
-                      label="Photo Caption"
-                      placeholder="Add photo caption"
-                    />
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-zinc-500 px-1 print:hidden">
+                    <div className="min-w-0 flex-1">
+                      <EditableText
+                        value={milestone.photoCaption ?? ''}
+                        onChange={(v) => onUpdateMilestone(milestone.id, { photoCaption: v })}
+                        isOwner={isOwner}
+                        label="Photo Caption"
+                        placeholder="Add photo caption"
+                      />
+                    </div>
                     <div className="flex items-center gap-2.5 shrink-0">
                       <button
                         type="button"
@@ -647,17 +653,17 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
 
                 <div className="space-y-4">
                   {/* Top Chapter Line + Owner Actions */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                      <span className="text-red-500 font-bold tracking-[0.2em] uppercase print:text-red-700">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono min-w-0">
+                      <span className="text-red-500 font-bold tracking-[0.2em] uppercase print:text-red-700 whitespace-nowrap shrink-0">
                         {chapterLabel}
                       </span>
                       {(isOwner || milestone.year) && (
                         <>
-                          <span aria-hidden="true" className="text-zinc-600">
+                          <span aria-hidden="true" className="text-zinc-600 shrink-0">
                             /
                           </span>
-                          <span className="text-zinc-300 print:text-zinc-700">
+                          <span className="text-zinc-300 print:text-zinc-700 whitespace-nowrap">
                             <EditableText
                               value={milestone.year}
                               onChange={(v) => onUpdateMilestone(milestone.id, { year: v })}
@@ -742,7 +748,7 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                     {(isOwner || milestone.location || milestone.studio) && (
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono">
                         {(isOwner || milestone.location) && (
-                          <span className="inline-flex items-center gap-1.5 text-zinc-300/90 print:text-zinc-700">
+                          <span className="inline-flex items-center gap-1.5 text-zinc-300/90 print:text-zinc-700 min-w-0">
                             <MapPin className="w-3.5 h-3.5 text-red-500 shrink-0" />
                             <EditableText
                               value={milestone.location || ''}
@@ -754,7 +760,7 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                           </span>
                         )}
                         {(isOwner || milestone.studio) && (
-                          <span className="inline-flex items-center gap-1.5 text-zinc-400 print:text-zinc-600">
+                          <span className="inline-flex items-center gap-1.5 text-zinc-400 print:text-zinc-600 min-w-0">
                             <Building2 className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                             <EditableText
                               value={milestone.studio}
@@ -888,51 +894,44 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                     </div>
                   )}
 
-                  {/* Minimalist Dot-Separated Tech Stack Footer */}
+                  {/* Minimalist Dot-Separated Tech Stack Footer (no dangling trailing dots) */}
                   {(visibleTags.length > 0 || isOwner) && (
-                    <div className="pt-4 border-t border-zinc-800/80 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11px] font-mono text-zinc-300/90 print:border-zinc-300 print:text-zinc-700">
-                      {visibleTags.map((tech, tIdx) => (
-                        <React.Fragment key={`${milestone.id}-tag-${tIdx}`}>
-                          {tIdx > 0 && (
-                            <span aria-hidden="true" className="text-zinc-600">
-                              ·
-                            </span>
-                          )}
+                    isOwner ? (
+                      <div className="pt-4 border-t border-zinc-800/80 flex flex-wrap items-center gap-2 text-[11px] font-mono text-zinc-300/90 print:border-zinc-300 print:text-zinc-700">
+                        {visibleTags.map(({ tech, originalIdx }) => (
                           <span
+                            key={`${milestone.id}-tag-${originalIdx}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1"
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-900/80 border border-zinc-800/90 max-w-full min-w-0"
                           >
                             <EditableText
                               value={tech}
                               onChange={(v) => {
                                 const nextStack = milestone.techStack.map((item, idx) =>
-                                  idx === tIdx ? v : item
+                                  idx === originalIdx ? v : item
                                 );
                                 onUpdateMilestone(milestone.id, { techStack: nextStack });
                               }}
                               isOwner={isOwner}
                               label="Tech Tag"
+                              placeholder="Tag name"
                               as="span"
                             />
-                            {isOwner && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteTechTag(milestone.id, tIdx, milestone.techStack);
-                                }}
-                                className="text-zinc-600 hover:text-red-400 cursor-pointer print:hidden"
-                                title="Remove tag"
-                              >
-                                <X className="w-2.5 h-2.5" />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteTechTag(milestone.id, originalIdx, milestone.techStack);
+                              }}
+                              className="text-zinc-500 hover:text-red-400 cursor-pointer shrink-0 print:hidden"
+                              title="Remove tag"
+                            >
+                              <X className="w-2.5 h-2.5" />
+                            </button>
                           </span>
-                        </React.Fragment>
-                      ))}
+                        ))}
 
-                      {isOwner && (
-                        <span className="inline-flex items-center gap-1 ml-1 print:hidden">
+                        <span className="inline-flex items-center gap-1 print:hidden">
                           <input
                             type="text"
                             value={newTagDrafts[milestone.id] || ''}
@@ -959,14 +958,27 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                                 e.stopPropagation();
                                 handleAddTechTag(milestone.id, milestone.techStack);
                               }}
-                              className="px-2 py-0.5 bg-red-600 hover:bg-red-500 text-white rounded text-[10px] font-mono cursor-pointer"
+                              className="px-2 py-0.5 bg-red-600 hover:bg-red-500 text-white rounded text-[10px] font-mono cursor-pointer whitespace-nowrap shrink-0"
                             >
                               Add
                             </button>
                           )}
                         </span>
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <div className="pt-4 border-t border-zinc-800/80 overflow-hidden min-w-0 print:border-zinc-300">
+                        <div className="flex flex-wrap items-center -ml-5 gap-y-1.5 text-[11px] font-mono text-zinc-300/90 print:text-zinc-700">
+                          {visibleTags.map(({ tech, originalIdx }) => (
+                            <span
+                              key={`${milestone.id}-tag-${originalIdx}`}
+                              className="relative pl-5 inline-flex items-center max-w-full min-w-0 break-words before:content-['·'] before:absolute before:left-2.5 before:-translate-x-1/2 before:text-zinc-600 before:pointer-events-none"
+                            >
+                              {tech.trim()}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )
                   )}
                 </div>
               </div>
@@ -982,7 +994,7 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                 onClick={() => setActiveMilestoneId(milestone.id)}
                 className="group/row relative scroll-mt-28 grid grid-cols-1 lg:grid-cols-[1fr_56px_1fr] gap-5 lg:gap-4 items-center print:grid-cols-1 print:break-inside-avoid"
               >
-                {/* Mobile / Tablet Spine Node */}
+                {/* Mobile / Tablet Spine Node (dead-centered on rail at 12px / 16px) */}
                 <button
                   type="button"
                   onClick={(e) => {
@@ -990,7 +1002,7 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                     handleJumpToMilestone(milestone.id);
                   }}
                   aria-label={`Jump to ${chapterLabel}: ${milestone.role}`}
-                  className={`lg:hidden absolute -left-8 sm:-left-10 top-6 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer z-20 print:hidden ${
+                  className={`lg:hidden absolute -left-[24px] sm:-left-[28px] -translate-x-1/2 top-6 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer z-20 print:hidden ${
                     isActive
                       ? 'bg-[#08080b] border-red-400 shadow-[0_0_16px_rgba(239,68,68,0.9)] scale-110'
                       : 'bg-[#08080b] border-zinc-700 hover:border-red-400'
@@ -1003,8 +1015,16 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                   />
                 </button>
 
-                {/* Desktop Column 1: Photo (odd) or Card (even) */}
-                <div className="min-w-0">
+                {/* Desktop Column 1: Photo (even index) or Card (odd index); Mobile/Tablet: consistent Photo-then-Card order */}
+                <div
+                  className={`min-w-0 ${
+                    photoOnLeft
+                      ? photoPanel
+                        ? 'order-1 lg:order-none'
+                        : 'hidden lg:block print:hidden'
+                      : 'order-2 lg:order-none'
+                  }`}
+                >
                   {photoOnLeft ? photoPanel : cardPanel}
                 </div>
 
@@ -1033,72 +1053,85 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                   </button>
                 </div>
 
-                {/* Desktop Column 3: Card (odd) or Photo (even) */}
-                <div className="min-w-0">
+                {/* Desktop Column 3: Card (even index) or Photo (odd index); Mobile/Tablet: consistent Photo-then-Card order */}
+                <div
+                  className={`min-w-0 ${
+                    photoOnLeft
+                      ? 'order-2 lg:order-none'
+                      : photoPanel
+                      ? 'order-1 lg:order-none'
+                      : 'hidden lg:block print:hidden'
+                  }`}
+                >
                   {photoOnLeft ? cardPanel : photoPanel}
                 </div>
               </div>
             );
           })}
         </div>
-      )}
 
-      {/* Floating Right-Side Vertical Chapter Dot-Rail Indicator */}
-      {milestones.length > 1 && (
-        <nav
-          aria-label="Chapter timeline navigation"
-          className={`hidden lg:flex fixed right-6 xl:right-8 top-1/2 -translate-y-1/2 z-40 flex-col items-end gap-4 transition-all duration-300 print:hidden ${
-            isTimelineInView
-              ? 'opacity-100 translate-x-0 pointer-events-auto'
-              : 'opacity-0 translate-x-3 pointer-events-none'
-          }`}
-        >
-          {milestones.map((m, idx) => {
-            const isSelected = activeMilestoneId === m.id;
-            const label = formatChapterLabel(idx);
-            return (
-              <button
-                key={`rail-dot-${m.id}`}
-                type="button"
-                onClick={() => handleJumpToMilestone(m.id)}
-                title={m.year ? `${label} · ${m.year}` : label}
-                aria-label={`Jump to ${label}${m.year ? ` (${m.year})` : ''}`}
-                className="group/dot flex items-center gap-3.5 py-0.5 cursor-pointer focus:outline-none"
-              >
-                <span
-                  className={`text-[11px] font-display font-extrabold tracking-[0.2em] uppercase whitespace-nowrap transition-all duration-300 select-none ${
-                    isSelected
-                      ? 'text-white opacity-100 translate-x-0 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]'
-                      : 'text-zinc-300/90 opacity-0 translate-x-2 group-hover/dot:opacity-100 group-hover/dot:translate-x-0 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]'
-                  }`}
-                >
-                  {label}
-                  {m.year && (
-                    <span className="hidden group-hover/dot:inline ml-2 text-[10px] font-mono font-normal tracking-wider text-zinc-400">
-                      {m.year}
+        {/* Dedicated Non-Overlapping Sticky Right Chapter Dot-Rail Column (xl+) */}
+        {milestones.length > 1 && (
+          <aside
+            aria-label="Chapter timeline navigation"
+            className="hidden xl:block min-w-0 print:hidden"
+          >
+            <nav className="sticky top-[40vh] flex flex-col items-end gap-5 py-2 pr-1">
+              {milestones.map((m, idx) => {
+                const isSelected = activeMilestoneId === m.id;
+                const label = formatChapterLabel(idx);
+                return (
+                  <button
+                    key={`rail-dot-${m.id}`}
+                    type="button"
+                    onClick={() => handleJumpToMilestone(m.id)}
+                    title={m.year ? `${label} · ${m.year}` : label}
+                    aria-label={`Jump to ${label}${m.year ? ` (${m.year})` : ''}`}
+                    className="group/dot flex items-center justify-end gap-3 py-0.5 cursor-pointer focus:outline-none max-w-full"
+                  >
+                    <span
+                      className={`flex flex-col items-end leading-tight transition-all duration-300 select-none ${
+                        isSelected
+                          ? 'opacity-100 translate-x-0'
+                          : 'opacity-0 translate-x-1.5 group-hover/dot:opacity-100 group-hover/dot:translate-x-0'
+                      }`}
+                    >
+                      <span
+                        className={`text-[11px] font-display font-extrabold tracking-[0.18em] uppercase whitespace-nowrap ${
+                          isSelected ? 'text-white' : 'text-zinc-300/90'
+                        }`}
+                      >
+                        {label}
+                      </span>
+                      {m.year && (
+                        <span className="text-[10px] font-mono font-normal tracking-wider text-zinc-400 whitespace-nowrap mt-0.5 hidden group-hover/dot:block">
+                          {m.year}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
 
-                <span
-                  className={`shrink-0 rounded-full transition-all duration-300 ${
-                    isSelected
-                      ? 'w-3.5 h-3.5 shadow-[0_0_14px_3px_rgba(220,38,38,0.75)] ring-1 ring-red-400/50 scale-110'
-                      : 'w-2.5 h-2.5 bg-zinc-600/80 group-hover/dot:bg-red-500/80 group-hover/dot:scale-125'
-                  }`}
-                  style={
-                    isSelected
-                      ? {
-                          background:
-                            'radial-gradient(circle at 35% 30%, #ef4444 0%, #dc2626 58%, #991b1b 100%)',
-                        }
-                      : undefined
-                  }
-                />
-              </button>
-            );
-          })}
-        </nav>
+                    <span
+                      className={`shrink-0 rounded-full transition-all duration-300 ${
+                        isSelected
+                          ? 'w-3.5 h-3.5 shadow-[0_0_14px_3px_rgba(220,38,38,0.75)] ring-1 ring-red-400/50 scale-110'
+                          : 'w-2.5 h-2.5 bg-zinc-600/80 group-hover/dot:bg-red-500/80 group-hover/dot:scale-125'
+                      }`}
+                      style={
+                        isSelected
+                          ? {
+                              background:
+                                'radial-gradient(circle at 35% 30%, #ef4444 0%, #dc2626 58%, #991b1b 100%)',
+                            }
+                          : undefined
+                      }
+                    />
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
+        )}
+        </div>
       )}
     </div>
   );

@@ -1192,9 +1192,9 @@ export default function App() {
 
               {/* Unboxed Kicker (§1.A Zero-Pill Rule) */}
               {(ownerCanEdit || siteContent.heroKickerName || siteContent.heroKickerSubtitle) && (
-                <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 mb-4 tracking-wide uppercase flex-wrap">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-zinc-400 mb-4 tracking-wide uppercase">
                   {(ownerCanEdit || siteContent.heroKickerName) && (
-                    <span className="text-red-500 font-bold">
+                    <span className="text-red-500 font-bold whitespace-nowrap">
                       <EditableText
                         value={siteContent.heroKickerName}
                         onChange={(v) => handleUpdateSiteLine('heroKickerName', v)}
@@ -1204,10 +1204,10 @@ export default function App() {
                     </span>
                   )}
                   {(ownerCanEdit || (siteContent.heroKickerName && siteContent.heroKickerSubtitle)) && (
-                    <span aria-hidden="true" className="text-zinc-600">·</span>
+                    <span aria-hidden="true" className="text-zinc-600 shrink-0">·</span>
                   )}
                   {(ownerCanEdit || siteContent.heroKickerSubtitle) && (
-                    <span>
+                    <span className="min-w-0">
                       <EditableText
                         value={siteContent.heroKickerSubtitle}
                         onChange={(v) => handleUpdateSiteLine('heroKickerSubtitle', v)}
@@ -1248,67 +1248,148 @@ export default function App() {
 
               {/* Primary Call to Actions */}
               <div className="flex flex-wrap items-center gap-3.5 mt-8">
-                <button
-                  onClick={() => {
-                    setActiveTab('work');
-                    setTimeout(() => {
-                      const studioEl = document.getElementById('studio');
-                      if (studioEl) {
-                        studioEl.scrollIntoView({ behavior: 'smooth' });
+                {ownerCanEdit ? (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      setActiveTab('work');
+                      setTimeout(() => {
+                        const studioEl = document.getElementById('studio');
+                        if (studioEl) {
+                          studioEl.scrollIntoView({ behavior: 'smooth' });
+                        }
+                      }, 120);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveTab('work');
+                        setTimeout(() => {
+                          const studioEl = document.getElementById('studio');
+                          if (studioEl) {
+                            studioEl.scrollIntoView({ behavior: 'smooth' });
+                          }
+                        }, 120);
                       }
-                    }, 120);
-                  }}
-                  className="px-5 py-3 bg-red-600 hover:bg-red-500 text-white font-medium rounded-xl text-sm transition-all flex items-center gap-2 shadow-lg shadow-red-600/30 font-sans cursor-pointer whitespace-nowrap"
-                >
-                  <Box className="w-4 h-4 text-white" />
-                  <EditableText
-                    value={siteContent.heroLabCtaText}
-                    onChange={(v) => handleUpdateSiteLine('heroLabCtaText', v)}
-                    isOwner={ownerCanEdit}
-                    label="Studio CTA Label"
-                    as="span"
-                  />
-                </button>
+                    }}
+                    className="px-5 py-3 bg-red-600 hover:bg-red-500 text-white font-medium rounded-xl text-sm transition-all flex items-center gap-2 shadow-lg shadow-red-600/30 font-sans cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Box className="w-4 h-4 text-white shrink-0" />
+                    <EditableText
+                      value={siteContent.heroLabCtaText}
+                      onChange={(v) => handleUpdateSiteLine('heroLabCtaText', v)}
+                      isOwner={ownerCanEdit}
+                      label="Studio CTA Label"
+                      as="span"
+                    />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('work');
+                      setTimeout(() => {
+                        const studioEl = document.getElementById('studio');
+                        if (studioEl) {
+                          studioEl.scrollIntoView({ behavior: 'smooth' });
+                        }
+                      }, 120);
+                    }}
+                    className="px-5 py-3 bg-red-600 hover:bg-red-500 text-white font-medium rounded-xl text-sm transition-all flex items-center gap-2 shadow-lg shadow-red-600/30 font-sans cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Box className="w-4 h-4 text-white shrink-0" />
+                    <span>{siteContent.heroLabCtaText}</span>
+                  </button>
+                )}
 
-                <button
-                  onClick={() => {
-                    setActiveTab('work');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="px-5 py-3 bg-zinc-900/90 hover:bg-zinc-800 text-white border border-zinc-700/80 rounded-xl text-sm transition-all flex items-center gap-2 font-sans cursor-pointer whitespace-nowrap"
-                >
-                  <EditableText
-                    value={siteContent.heroCaseStudiesCtaText}
-                    onChange={(v) => handleUpdateSiteLine('heroCaseStudiesCtaText', v)}
-                    isOwner={ownerCanEdit}
-                    label="Case Studies CTA Label"
-                    as="span"
-                  />
-                  <ArrowRight className="w-4 h-4 text-red-400" />
-                </button>
+                {ownerCanEdit ? (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      setActiveTab('work');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveTab('work');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    }}
+                    className="px-5 py-3 bg-zinc-900/90 hover:bg-zinc-800 text-white border border-zinc-700/80 rounded-xl text-sm transition-all flex items-center gap-2 font-sans cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <EditableText
+                      value={siteContent.heroCaseStudiesCtaText}
+                      onChange={(v) => handleUpdateSiteLine('heroCaseStudiesCtaText', v)}
+                      isOwner={ownerCanEdit}
+                      label="Case Studies CTA Label"
+                      as="span"
+                    />
+                    <ArrowRight className="w-4 h-4 text-red-400 shrink-0" />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('work');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="px-5 py-3 bg-zinc-900/90 hover:bg-zinc-800 text-white border border-zinc-700/80 rounded-xl text-sm transition-all flex items-center gap-2 font-sans cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>{siteContent.heroCaseStudiesCtaText}</span>
+                    <ArrowRight className="w-4 h-4 text-red-400 shrink-0" />
+                  </button>
+                )}
 
-                <button
-                  onClick={() => {
-                    setActiveTab('resume');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="px-4 py-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white border border-zinc-700/80 rounded-xl text-sm transition-all flex items-center gap-2 font-mono cursor-pointer whitespace-nowrap"
-                  title="Open Resume Tab"
-                >
-                  <Download className="w-4 h-4 text-red-500" />
-                  <EditableText
-                    value={siteContent.homeDownloadResumeCtaText || 'Download Resume'}
-                    onChange={(v) => handleUpdateSiteLine('homeDownloadResumeCtaText', v)}
-                    isOwner={ownerCanEdit}
-                    label="Download Resume CTA"
-                    as="span"
-                  />
-                </button>
+                {ownerCanEdit ? (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      setActiveTab('resume');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveTab('resume');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    }}
+                    className="px-4 py-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white border border-zinc-700/80 rounded-xl text-sm transition-all flex items-center gap-2 font-mono cursor-pointer whitespace-nowrap shrink-0"
+                    title="Open Resume Tab"
+                  >
+                    <Download className="w-4 h-4 text-red-500 shrink-0" />
+                    <EditableText
+                      value={siteContent.homeDownloadResumeCtaText || 'Download Resume'}
+                      onChange={(v) => handleUpdateSiteLine('homeDownloadResumeCtaText', v)}
+                      isOwner={ownerCanEdit}
+                      label="Download Resume CTA"
+                      as="span"
+                    />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('resume');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="px-4 py-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white border border-zinc-700/80 rounded-xl text-sm transition-all flex items-center gap-2 font-mono cursor-pointer whitespace-nowrap shrink-0"
+                    title="Open Resume Tab"
+                  >
+                    <Download className="w-4 h-4 text-red-500 shrink-0" />
+                    <span>{siteContent.homeDownloadResumeCtaText || 'Download Resume'}</span>
+                  </button>
+                )}
 
                 {ownerCanEdit && (
                   <button
+                    type="button"
                     onClick={handleAddNewProject}
-                    className="px-3.5 py-3 bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/60 rounded-xl text-sm transition-all flex items-center gap-1.5 font-sans cursor-pointer whitespace-nowrap"
+                    className="px-3.5 py-3 bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/60 rounded-xl text-sm transition-all flex items-center gap-1.5 font-sans cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <span>+ Add Project</span>
                   </button>
@@ -1356,22 +1437,45 @@ export default function App() {
 
                 {/* Card Footer: Direct Inquiry Only */}
                 <div className="p-4 bg-zinc-950/90 border-t border-zinc-800/80 flex items-center justify-end text-xs font-mono">
-                  <button
-                    onClick={() => {
-                      setActiveTab('contact');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="text-red-400 hover:text-red-300 transition-colors flex items-center gap-1.5 font-medium cursor-pointer"
-                  >
-                    <EditableText
-                      value={siteContent.homeDirectInquiryCtaText || 'Direct Inquiry'}
-                      onChange={(v) => handleUpdateSiteLine('homeDirectInquiryCtaText', v)}
-                      isOwner={ownerCanEdit}
-                      label="Direct Inquiry CTA"
-                      as="span"
-                    />
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  {ownerCanEdit ? (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        setActiveTab('contact');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveTab('contact');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }
+                      }}
+                      className="text-red-400 hover:text-red-300 transition-colors flex items-center gap-1.5 font-medium cursor-pointer whitespace-nowrap"
+                    >
+                      <EditableText
+                        value={siteContent.homeDirectInquiryCtaText || 'Direct Inquiry'}
+                        onChange={(v) => handleUpdateSiteLine('homeDirectInquiryCtaText', v)}
+                        isOwner={ownerCanEdit}
+                        label="Direct Inquiry CTA"
+                        as="span"
+                      />
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('contact');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="text-red-400 hover:text-red-300 transition-colors flex items-center gap-1.5 font-medium cursor-pointer whitespace-nowrap"
+                    >
+                      <span>{siteContent.homeDirectInquiryCtaText || 'Direct Inquiry'}</span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1479,8 +1583,8 @@ export default function App() {
         {activeTab === 'work' && (() => {
           const renderReelPlayerCol = () => (
             <div key="reel-player-col" className="space-y-3 h-full flex flex-col justify-between">
-              <div className="flex items-center justify-between text-xs font-mono text-zinc-400">
-                <span className="font-semibold text-zinc-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-zinc-400">
+                <span className="font-semibold text-zinc-200 min-w-0">
                   <EditableText
                     value={siteContent.reelPlayerTitle}
                     onChange={(v) => handleUpdateSiteLine('reelPlayerTitle', v)}
@@ -1488,7 +1592,7 @@ export default function App() {
                     label="Reel Title"
                   />
                 </span>
-                <span>
+                <span className="whitespace-nowrap shrink-0">
                   <EditableText
                     value={siteContent.reelPlayerEngine}
                     onChange={(v) => handleUpdateSiteLine('reelPlayerEngine', v)}
@@ -1544,7 +1648,7 @@ export default function App() {
                 autoPlay={false}
                 videoUrl={siteContent.customReelVideoUrl}
               />
-              <p className="text-xs text-zinc-500 leading-relaxed text-justify">
+              <p className="text-xs text-zinc-500 leading-relaxed">
                 <EditableText
                   value={siteContent.reelPlayerCaption}
                   onChange={(v) => handleUpdateSiteLine('reelPlayerCaption', v)}
@@ -1558,8 +1662,8 @@ export default function App() {
 
           const renderAbSliderCol = () => (
             <div key="ab-slider-col" className="space-y-3 h-full flex flex-col justify-between">
-              <div className="flex items-center justify-between text-xs font-mono text-zinc-400">
-                <span className="font-semibold text-zinc-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-zinc-400">
+                <span className="font-semibold text-zinc-200 min-w-0">
                   <EditableText
                     value={siteContent.abSliderTitle}
                     onChange={(v) => handleUpdateSiteLine('abSliderTitle', v)}
@@ -1567,7 +1671,7 @@ export default function App() {
                     label="Slider Title"
                   />
                 </span>
-                <span>
+                <span className="whitespace-nowrap shrink-0">
                   <EditableText
                     value={siteContent.abSliderHint}
                     onChange={(v) => handleUpdateSiteLine('abSliderHint', v)}
@@ -1628,7 +1732,7 @@ export default function App() {
                 leftImageUrl={siteContent.customAbSliderLeftUrl}
                 rightImageUrl={siteContent.customAbSliderRightUrl}
               />
-              <p className="text-xs text-zinc-500 leading-relaxed text-justify">
+              <p className="text-xs text-zinc-500 leading-relaxed">
                 <EditableText
                   value={siteContent.abSliderCaption}
                   onChange={(v) => handleUpdateSiteLine('abSliderCaption', v)}
@@ -1798,7 +1902,7 @@ export default function App() {
                         {filteredProjects.map((project, idx) => (
                           <div
                             key={project.id}
-                            className={getBalancedItemSpanClass(idx, filteredProjects.length, 'cards')}
+                            className={`${getBalancedItemSpanClass(idx, filteredProjects.length, 'cards')} h-full`}
                           >
                             <ProjectCard
                               project={project}
@@ -2033,9 +2137,9 @@ export default function App() {
       {/* 8. Quiet Footer */}
       <footer className="relative z-10 print:hidden py-12 border-t border-zinc-800/80 bg-[#000000]/90 backdrop-blur-sm text-zinc-500 text-xs font-mono">
         <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
             {(ownerCanEdit || siteContent.footerName) && (
-              <span className="text-zinc-300 font-semibold font-display">
+              <span className="text-zinc-300 font-semibold font-display whitespace-nowrap">
                 <EditableText
                   value={siteContent.footerName}
                   onChange={(v) => handleUpdateSiteLine('footerName', v)}
@@ -2045,10 +2149,10 @@ export default function App() {
               </span>
             )}
             {(ownerCanEdit || (siteContent.footerName && siteContent.footerRole)) && (
-              <span aria-hidden="true">—</span>
+              <span aria-hidden="true" className="shrink-0">—</span>
             )}
             {(ownerCanEdit || siteContent.footerRole) && (
-              <span>
+              <span className="min-w-0 text-center sm:text-left">
                 <EditableText
                   value={siteContent.footerRole}
                   onChange={(v) => handleUpdateSiteLine('footerRole', v)}

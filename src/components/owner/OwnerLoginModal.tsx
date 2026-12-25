@@ -241,21 +241,21 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
 
         {/* Success Alert */}
         {successMsg && (
-          <div className="mt-4 p-3 bg-emerald-950/50 border border-emerald-800/70 rounded-xl text-xs text-emerald-200 flex items-center gap-2 animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <div className="mt-4 p-3 bg-zinc-900/90 border border-zinc-700/80 rounded-xl text-xs text-zinc-100 flex items-center gap-2 animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-red-500" />
             <span>{successMsg}</span>
           </div>
         )}
 
         {/* Trusted Device Quick Unlock Banner (visible ONLY within the 10-minute window) */}
         {trustedInfo.isTrusted && (
-          <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-red-950/55 via-zinc-900/95 to-zinc-900 border border-red-700/60 shadow-lg shadow-red-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="mt-4 p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-xs font-mono font-semibold text-white">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-red-500 shrink-0" />
                 <span>Trusted Device Active</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-950 border border-zinc-700/80 text-[10px] text-emerald-300 tabular-nums">
-                  <Clock className="w-3 h-3 text-emerald-400" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-950 border border-zinc-700/80 text-[10px] text-red-300 tabular-nums">
+                  <Clock className="w-3 h-3 text-red-400" />
                   <span>{formatTrustedRemaining(trustedInfo.remainingMs)} / 10:00</span>
                 </span>
               </div>
@@ -390,8 +390,8 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
                 <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400 pt-2 border-t border-zinc-800/70">
                   <span className="flex items-center gap-1.5">
                     <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
                     </span>
                     <span>
                       TOTP window refreshes in <strong>{cycleSecondsRemaining}s</strong>

@@ -13,20 +13,20 @@
   --color-monochrome-white: #ffffff;
 }
 
-/* Custom crisp dark scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* Hide visible scrollbars globally while preserving full scrolling */
+html,
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-::-webkit-scrollbar-track {
-  background: #0b0d13;
-}
-::-webkit-scrollbar-thumb {
-  background: #242938;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #3b4256;
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Canvas crisp rendering */
@@ -42,6 +42,26 @@ html {
 body {
   scroll-behavior: smooth;
   overflow-x: clip;
+  background-color: #050505;
+}
+
+/* Black-and-red monochrome gradient strictly for red action buttons & symbols */
+@layer components {
+  button.bg-red-600,
+  a.bg-red-600 {
+    background-image: linear-gradient(135deg, #180406 0%, #991b1b 38%, #dc2626 74%, #ef4444 100%);
+  }
+  button.bg-red-600:hover,
+  a.bg-red-600:hover {
+    background-image: linear-gradient(135deg, #2b070a 0%, #b91c1c 35%, #ef4444 75%, #f87171 100%);
+  }
+}
+
+@media print {
+  button.bg-red-600,
+  a.bg-red-600 {
+    background-image: none !important;
+  }
 }
 
 @keyframes pageTransitionEnter {

@@ -372,11 +372,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
             {(showProfBox || showPassionBox) && (
               <div
                 className={`grid gap-2.5 text-[11px] font-mono text-zinc-400 ${
-                  showProfBox && showPassionBox ? 'grid-cols-2' : 'grid-cols-1'
+                  showProfBox && showPassionBox ? 'grid-cols-1 min-[380px]:grid-cols-2' : 'grid-cols-1'
                 }`}
               >
                 {showProfBox && (
-                  <div className="p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80">
+                  <div className="p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 min-w-0">
                     <div className="text-zinc-500 text-[9px] uppercase">
                       <EditableText
                         value={profLabel}
@@ -386,7 +386,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                         as="span"
                       />
                     </div>
-                    <div className="text-zinc-200 font-semibold mt-0.5">
+                    <div className="text-zinc-200 font-semibold mt-0.5 break-words">
                       <EditableText
                         value={profValue}
                         onChange={(v) => handleUpdate('aboutPortraitProfessionValue', v)}
@@ -398,7 +398,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                   </div>
                 )}
                 {showPassionBox && (
-                  <div className="p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80">
+                  <div className="p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80 min-w-0">
                     <div className="text-zinc-500 text-[9px] uppercase">
                       <EditableText
                         value={passionLabel}
@@ -408,7 +408,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                         as="span"
                       />
                     </div>
-                    <div className="text-red-400 font-semibold mt-0.5">
+                    <div className="text-red-400 font-semibold mt-0.5 break-words">
                       <EditableText
                         value={passionValue}
                         onChange={(v) => handleUpdate('aboutPortraitPassionValue', v)}
@@ -422,7 +422,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               </div>
             )}
             {showSummary && (
-              <p className="text-xs text-zinc-400 leading-relaxed text-justify">
+              <p className="text-xs text-zinc-400 leading-relaxed">
                 <EditableText
                   value={summary}
                   onChange={(v) => handleUpdate('aboutPortraitSummary', v)}
@@ -471,7 +471,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         </h3>
       </div>
 
-      <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed text-justify">
+      <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
         <EditableText
           value={philosophyText}
           onChange={(v) => handleUpdate('philosophyCardText', v)}
@@ -483,7 +483,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
       </p>
 
       <div className="pt-4 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <div className="text-[11px] font-mono text-zinc-500 uppercase tracking-wider">
             <EditableText
               value={siteContent?.aboutPrimaryContactLabel ?? 'Primary Contact'}
@@ -493,27 +493,40 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               as="span"
             />
           </div>
-          {(email || isOwner) && (
-            <a
-              href={email ? `mailto:${email}` : undefined}
-              className="text-xs font-mono text-red-400 hover:text-red-300 transition-colors flex items-center gap-1.5 mt-1"
-            >
-              <Mail className="w-3.5 h-3.5 shrink-0" />
-              <EditableText
-                value={email}
-                onChange={(v) => handleUpdate('contactEmail', v)}
-                isOwner={isOwner}
-                label="Contact Email"
-                as="span"
-              />
-            </a>
-          )}
+          {(email || isOwner) &&
+            (isOwner ? (
+              <div className="text-xs font-mono text-red-400 flex items-center gap-1.5 mt-1 min-w-0">
+                <a
+                  href={email ? `mailto:${email}` : undefined}
+                  className="hover:text-red-300 transition-colors shrink-0"
+                  title={email ? `Mail ${email}` : 'Set contact email'}
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                </a>
+                <EditableText
+                  value={email}
+                  onChange={(v) => handleUpdate('contactEmail', v)}
+                  isOwner={isOwner}
+                  label="Contact Email"
+                  as="span"
+                  className="break-all"
+                />
+              </div>
+            ) : (
+              <a
+                href={`mailto:${email}`}
+                className="text-xs font-mono text-red-400 hover:text-red-300 transition-colors flex items-center gap-1.5 mt-1 min-w-0 break-all"
+              >
+                <Mail className="w-3.5 h-3.5 shrink-0" />
+                <span>{email}</span>
+              </a>
+            ))}
         </div>
 
         <button
           type="button"
           onClick={onOpenContact}
-          className="px-3.5 py-2 bg-zinc-950 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 rounded-xl text-xs font-mono transition-colors cursor-pointer"
+          className="px-3.5 py-2 bg-zinc-950 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 rounded-xl text-xs font-mono transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           Open Contact Form
         </button>
@@ -528,22 +541,22 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           <span className="text-zinc-500 uppercase tracking-wider text-[11px]">
             Disciplines &amp; Toolset ({tools.length})
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleAddToolGroup}
-              className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+              className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-lg flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>+ Add Tool Group</span>
             </button>
             <button
               type="button"
               onClick={() => handleUpdate('aboutShowTools', false)}
-              className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-red-400 border border-zinc-800 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+              className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-red-400 border border-zinc-800 rounded-lg flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title="Remove Toolset Section"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-3.5 h-3.5 shrink-0" />
               <span>Remove Section</span>
             </button>
           </div>
@@ -555,7 +568,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           {tools.map((group, idx) => (
             <div
               key={`${group.category}-${idx}`}
-              className={`${getBalancedItemSpanClass(idx, tools.length, variant)} group relative p-5 bg-zinc-900/40 border border-zinc-800/80 rounded-2xl space-y-3 h-full flex flex-col`}
+              className={`${getBalancedItemSpanClass(idx, tools.length, variant)} group relative p-5 bg-zinc-900/40 border border-zinc-800/80 rounded-2xl space-y-3 h-full flex flex-col min-w-0`}
             >
               {isOwner && (
                 <button
@@ -568,7 +581,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 </button>
               )}
 
-              <div className="text-xs font-mono font-semibold text-zinc-200 pb-2 border-b border-zinc-800 flex items-center gap-2 pr-6">
+              <div className="text-xs font-mono font-semibold text-zinc-200 pb-2 border-b border-zinc-800 flex items-center gap-2 pr-6 min-w-0">
                 <div className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
                 <EditableText
                   value={group.category}
@@ -666,22 +679,22 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               <span className="text-zinc-500 uppercase tracking-wider text-[11px]">
                 Track Record Metrics ({statsList.length})
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleAddStat}
-                  className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-lg flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
                   <span>+ Add Stat</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleUpdate('aboutShowStats', false)}
-                  className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-red-400 border border-zinc-800 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-red-400 border border-zinc-800 rounded-lg flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   title="Remove Track Record Strip"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Remove Strip</span>
                 </button>
               </div>
@@ -698,7 +711,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               {statsList.map((st, idx) => (
                 <div
                   key={st.id}
-                  className={`${getBalancedItemSpanClass(idx, statsList.length, 'stats')} group relative pr-5`}
+                  className={`${getBalancedItemSpanClass(idx, statsList.length, 'stats')} group relative pr-5 min-w-0 break-words`}
                 >
                   {isOwner && (
                     <button

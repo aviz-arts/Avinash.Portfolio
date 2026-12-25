@@ -1539,14 +1539,14 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
               onClick={handleToggleStageMode}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono rounded-xl border transition-all cursor-pointer ${
                 stageMode === 'environment'
-                  ? 'bg-emerald-950/90 text-emerald-300 border-emerald-700/80'
+                  ? 'bg-red-950/85 text-red-200 border-red-600/75'
                   : 'bg-zinc-950/92 hover:bg-zinc-900 text-zinc-300 border-zinc-800'
               }`}
               title="Switch between Object Turntable Stage and Full 3D Environment Scale"
             >
               {stageMode === 'environment' ? (
                 <>
-                  <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                  <Globe className="w-3.5 h-3.5 text-red-400" />
                   <span className="hidden md:inline">3D Env</span>
                 </>
               ) : (
@@ -1655,21 +1655,21 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                   className="w-full text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 transition-colors flex items-center justify-between cursor-pointer"
                 >
                   <span>Unreal Engine 5 (Lumen)</span>
-                  {copiedFormat === 'ue5' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-zinc-500" />}
+                  {copiedFormat === 'ue5' ? <Check className="w-3.5 h-3.5 text-red-400" /> : <Copy className="w-3.5 h-3.5 text-zinc-500" />}
                 </button>
                 <button
                   onClick={() => handleCopyCode('threejs')}
                   className="w-full text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 transition-colors flex items-center justify-between cursor-pointer"
                 >
                   <span>Three.js / WebGL Code</span>
-                  {copiedFormat === 'threejs' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-zinc-500" />}
+                  {copiedFormat === 'threejs' ? <Check className="w-3.5 h-3.5 text-red-400" /> : <Copy className="w-3.5 h-3.5 text-zinc-500" />}
                 </button>
                 <button
                   onClick={() => handleCopyCode('json')}
                   className="w-full text-left px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 transition-colors flex items-center justify-between cursor-pointer"
                 >
                   <span>Studio JSON Settings</span>
-                  {copiedFormat === 'json' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-zinc-500" />}
+                  {copiedFormat === 'json' ? <Check className="w-3.5 h-3.5 text-red-400" /> : <Copy className="w-3.5 h-3.5 text-zinc-500" />}
                 </button>
               </div>
             </div>
@@ -1746,7 +1746,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <Sun className="w-3.5 h-3.5 text-amber-400" />
+              <Sun className="w-3.5 h-3.5 text-red-400" />
               <span>Key Light</span>
             </button>
 
@@ -1758,7 +1758,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <Sliders className="w-3.5 h-3.5 text-cyan-400" />
+              <Sliders className="w-3.5 h-3.5 text-red-400" />
               <span>Fill & GI</span>
             </button>
 
@@ -1770,7 +1770,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <Flame className="w-3.5 h-3.5 text-rose-400" />
+              <Flame className="w-3.5 h-3.5 text-red-400" />
               <span>Rim Kicker</span>
             </button>
 
@@ -1782,7 +1782,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <Crosshair className="w-3.5 h-3.5 text-orange-400" />
+              <Crosshair className="w-3.5 h-3.5 text-red-400" />
               <span>Point Light</span>
             </button>
 
@@ -1794,7 +1794,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <Droplets className="w-3.5 h-3.5 text-emerald-400" />
+              <Droplets className="w-3.5 h-3.5 text-red-400" />
               <span>Atmosphere & Wetness</span>
             </button>
 
@@ -1806,7 +1806,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <Film className="w-3.5 h-3.5 text-purple-400" />
+              <Film className="w-3.5 h-3.5 text-red-400" />
               <span>ACES Post-Process</span>
             </button>
 
@@ -1830,7 +1830,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <Camera className="w-3.5 h-3.5 text-amber-500" />
+              <Camera className="w-3.5 h-3.5 text-red-400" />
               <span>Optics</span>
             </button>
           </div>
@@ -1958,7 +1958,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       },
                     }));
                   }}
-                  className="w-full accent-amber-500 cursor-pointer"
+                  className="w-full accent-red-500 cursor-pointer"
                 />
               </div>
 
@@ -2054,7 +2054,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       fillLight: { ...prev.fillLight, intensity: val },
                     }));
                   }}
-                  className="w-full accent-cyan-400 cursor-pointer"
+                  className="w-full accent-red-500 cursor-pointer"
                 />
               </div>
 
@@ -2081,7 +2081,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       },
                     }));
                   }}
-                  className="w-full accent-cyan-400 cursor-pointer"
+                  className="w-full accent-red-500 cursor-pointer"
                 />
               </div>
 
@@ -2132,7 +2132,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       rimLight: { ...prev.rimLight, intensity: val },
                     }));
                   }}
-                  className="w-full accent-rose-500 cursor-pointer"
+                  className="w-full accent-red-500 cursor-pointer"
                 />
               </div>
 
@@ -2153,7 +2153,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       rimLight: { ...prev.rimLight, angle: val },
                     }));
                   }}
-                  className="w-full accent-rose-500 cursor-pointer"
+                  className="w-full accent-red-500 cursor-pointer"
                 />
               </div>
 
@@ -2192,7 +2192,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       localLight: { ...prev.localLight, intensity: val },
                     }));
                   }}
-                  className="w-full accent-orange-500 cursor-pointer"
+                  className="w-full accent-red-500 cursor-pointer"
                 />
               </div>
 
@@ -2205,7 +2205,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                   onClick={() => setPulseDiegeticLight((prev) => !prev)}
                   className={`w-full py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                     pulseDiegeticLight
-                      ? 'bg-orange-600 text-white'
+                      ? 'bg-red-600 text-white'
                       : 'bg-zinc-800 text-zinc-400 hover:text-white'
                   }`}
                 >
@@ -2243,7 +2243,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       localLight: { ...prev.localLight, y: val },
                     }));
                   }}
-                  className="w-full accent-orange-500 cursor-pointer"
+                  className="w-full accent-red-500 cursor-pointer"
                 />
               </div>
             </div>
@@ -2269,7 +2269,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       onClick={() => handleSelectProceduralSky(sky.id)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] transition-colors cursor-pointer ${
                         skyPreset === sky.id
-                          ? 'bg-emerald-600 text-white font-semibold'
+                          ? 'bg-red-600 text-white font-semibold'
                           : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
                       }`}
                     >
@@ -2280,8 +2280,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                     onClick={() => envInputRef.current?.click()}
                     className={`px-2.5 py-1 rounded-lg text-[11px] border transition-colors cursor-pointer ${
                       skyPreset === 'custom'
-                        ? 'bg-emerald-950 border-emerald-500 text-emerald-300 font-semibold'
-                        : 'bg-zinc-950 border-zinc-700 text-zinc-300 hover:border-emerald-500/60'
+                        ? 'bg-red-950 border-red-500 text-red-200 font-semibold'
+                        : 'bg-zinc-950 border-zinc-700 text-zinc-300 hover:border-red-500/60'
                     }`}
                     title="Upload an equirectangular .hdr or .exr environment map"
                   >
@@ -2301,7 +2301,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                     }}
                     className={`px-2.5 py-1 rounded-lg text-[11px] cursor-pointer transition-colors ${
                       showSkybox
-                        ? 'bg-emerald-600 text-white font-semibold'
+                        ? 'bg-red-600 text-white font-semibold'
                         : 'bg-zinc-800 text-zinc-400 hover:text-white'
                     }`}
                   >
@@ -2316,7 +2316,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       step="0.1"
                       value={envIntensity}
                       onChange={(e) => setEnvIntensity(parseFloat(e.target.value))}
-                      className="w-20 accent-emerald-500 cursor-pointer"
+                      className="w-20 accent-red-500 cursor-pointer"
                     />
                     <span className="text-white font-bold w-8 tabular-nums">{envIntensity.toFixed(1)}x</span>
                   </div>
@@ -2356,7 +2356,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                         surface: { wetness: val },
                       }));
                     }}
-                    className="w-full accent-emerald-500 cursor-pointer"
+                    className="w-full accent-red-500 cursor-pointer"
                   />
                 </div>
 
@@ -2377,7 +2377,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       }
                       className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${
                         lighting.fog.enabled
-                          ? 'bg-emerald-600 text-white'
+                          ? 'bg-red-600 text-white'
                           : 'bg-zinc-800 text-zinc-400 hover:text-white'
                       }`}
                     >
@@ -2401,7 +2401,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                         },
                       }));
                     }}
-                    className="w-full accent-emerald-500 cursor-pointer"
+                    className="w-full accent-red-500 cursor-pointer"
                   />
                 </div>
 
@@ -2428,7 +2428,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                         },
                       }));
                     }}
-                    className="w-full accent-emerald-500 cursor-pointer"
+                    className="w-full accent-red-500 cursor-pointer"
                   />
                 </div>
 
@@ -2455,7 +2455,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                         },
                       }));
                     }}
-                    className="w-full accent-emerald-500 cursor-pointer"
+                    className="w-full accent-red-500 cursor-pointer"
                   />
                 </div>
               </div>
@@ -2488,7 +2488,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       },
                     }));
                   }}
-                  className="w-full accent-purple-500 cursor-pointer"
+                  className="w-full accent-red-500 cursor-pointer"
                 />
               </div>
 
@@ -2509,7 +2509,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       }
                       className={`py-1 rounded text-center uppercase text-[10px] cursor-pointer transition-colors ${
                         (lighting.toneMapping?.mode ?? 'aces') === curve
-                          ? 'bg-purple-600 text-white font-bold'
+                          ? 'bg-red-600 text-white font-bold'
                           : 'bg-zinc-800 text-zinc-400 hover:text-white'
                       }`}
                     >
@@ -2598,7 +2598,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                       }}
                       className={`py-1 rounded text-center text-[10px] font-bold cursor-pointer transition-colors ${
                         (lighting.camera?.fov ?? 45) === lens.fov
-                          ? 'bg-amber-600 text-white'
+                          ? 'bg-red-600 text-white'
                           : 'bg-zinc-800 text-zinc-400 hover:text-white'
                       }`}
                     >
@@ -2639,7 +2639,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;`;
                   step="0.05"
                   value={modelScale}
                   onChange={(e) => setModelScale(parseFloat(e.target.value))}
-                  className="w-full accent-amber-500 cursor-pointer"
+                  className="w-full accent-red-500 cursor-pointer"
                 />
               </div>
             </div>

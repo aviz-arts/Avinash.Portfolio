@@ -98,10 +98,10 @@ export const RgbHexColorControl: React.FC<RgbHexColorControlProps> = ({
             <span
               className={`text-[10px] font-bold uppercase ${
                 channel === 'r'
-                  ? 'text-red-400'
+                  ? 'text-red-500'
                   : channel === 'g'
-                  ? 'text-emerald-400'
-                  : 'text-sky-400'
+                  ? 'text-red-300'
+                  : 'text-zinc-300'
               }`}
             >
               {channel}

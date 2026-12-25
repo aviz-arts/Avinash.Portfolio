@@ -207,17 +207,17 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
                 </a>
               )}
 
-              {/* On-Point Edit Popover (Directly Anchored to this Logo) */}
+              {/* On-Point Edit Popover (Viewport-clamped on mobile, anchored on desktop) */}
               {isOwner && isEditing && (
                 <div
                   ref={popoverRef}
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-50 w-72 sm:w-80 p-3.5 bg-zinc-950 border border-red-500/80 rounded-2xl shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 text-left"
+                  className="fixed bottom-6 left-1/2 -translate-x-1/2 sm:bottom-full sm:left-1/2 sm:mb-3 sm:absolute z-50 w-[min(20rem,calc(100vw-2rem))] p-3.5 bg-zinc-950 border border-red-500/80 rounded-2xl shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 text-left"
                 >
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-zinc-800">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-red-500">{item.renderIcon('w-4 h-4')}</span>
-                      <span className="text-xs font-mono font-bold text-white">
+                  <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-zinc-800">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-red-500 shrink-0">{item.renderIcon('w-4 h-4')}</span>
+                      <span className="text-xs font-mono font-bold text-white truncate">
                         Edit {item.name} Link
                       </span>
                     </div>
@@ -225,7 +225,7 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveEditingId(null)}
-                      className="p-1 text-zinc-500 hover:text-white rounded-lg hover:bg-zinc-900 cursor-pointer"
+                      className="p-1 text-zinc-500 hover:text-white rounded-lg hover:bg-zinc-900 cursor-pointer shrink-0"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -249,22 +249,22 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
                       className="w-full px-3 py-2 bg-black/90 border border-zinc-700 focus:border-red-500 rounded-xl text-xs font-mono text-zinc-100 placeholder-zinc-600 focus:outline-none transition-colors"
                     />
 
-                    <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <a
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[10px] font-mono text-zinc-400 hover:text-red-400 flex items-center gap-1 transition-colors"
+                        className="text-[10px] font-mono text-zinc-400 hover:text-red-400 flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
                       >
                         <span>Test Link</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => handleHideSocial(item.id)}
-                          className="px-2 py-1 text-[11px] font-mono text-red-400 hover:text-red-300 bg-red-950/40 border border-red-900/50 rounded-lg transition-colors cursor-pointer"
+                          className="px-2 py-1 text-[11px] font-mono text-red-400 hover:text-red-300 bg-red-950/40 border border-red-900/50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                           title={`Remove ${item.name} icon`}
                         >
                           Remove
@@ -272,14 +272,14 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
                         <button
                           type="button"
                           onClick={() => setActiveEditingId(null)}
-                          className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-zinc-200 bg-zinc-900 hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer"
+                          className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-zinc-200 bg-zinc-900 hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                         >
                           Cancel
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSave(item)}
-                          className="px-3 py-1 text-[11px] font-mono font-medium text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors flex items-center gap-1 shadow-sm shadow-red-600/30 cursor-pointer"
+                          className="px-3 py-1 text-[11px] font-mono font-medium text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors flex items-center gap-1 shadow-sm shadow-red-600/30 cursor-pointer whitespace-nowrap"
                         >
                           <Save className="w-3 h-3" />
                           <span>Save</span>
@@ -289,7 +289,7 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
                   </div>
 
                   {/* Popover caret pointing down to the logo */}
-                  <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-[1px] border-solid border-t-red-500/80 border-t-8 border-x-transparent border-x-8 border-b-0 w-0 h-0" />
+                  <div className="hidden sm:block absolute top-full left-1/2 -translate-x-1/2 -mt-[1px] border-solid border-t-red-500/80 border-t-8 border-x-transparent border-x-8 border-b-0 w-0 h-0" />
                 </div>
               )}
             </div>

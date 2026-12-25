@@ -410,7 +410,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
         <div className="space-y-4">
           {/* Top Action Bar & Header Banner */}
           <div className="p-5 sm:p-8 bg-zinc-950/95 border border-zinc-800 rounded-3xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 print:border-zinc-300 print:border-b print:border-t-0 print:border-x-0 print:rounded-none print:bg-white print:p-0 print:pb-4 print:shadow-none">
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               {((siteContent?.resumeHeaderKicker ?? 'OFFICIAL CURRICULUM VITAE') || isOwner) && (
                 <div className="flex items-center gap-2 text-xs font-mono text-red-500 print:text-red-700 uppercase tracking-widest font-semibold">
                   <FileText className="w-4 h-4 shrink-0" />
@@ -464,15 +464,15 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
                 if (metaItems.length === 0) return null;
 
                 return (
-                  <div className="text-xs font-mono text-zinc-400 print:text-zinc-600 flex flex-wrap items-center gap-3">
+                  <div className="text-xs font-mono text-zinc-400 print:text-zinc-600 flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     {metaItems.map((item, idx) => (
                       <React.Fragment key={item.key}>
                         {idx > 0 && (
-                          <span aria-hidden="true" className="text-zinc-600 print:text-zinc-400">
+                          <span aria-hidden="true" className="text-zinc-600 print:text-zinc-400 shrink-0">
                             ·
                           </span>
                         )}
-                        <span className={item.className}>
+                        <span className={`${item.className} min-w-0`}>
                           <EditableText
                             value={item.value}
                             onChange={(v) => onUpdateSiteContent?.(item.key, v)}
@@ -604,22 +604,22 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Production Benchmarks ({benchmarks.length})</span>
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleAddBenchmark}
-                  className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-lg flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
                   <span>+ Add Benchmark</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onUpdateSiteContent?.('resumeShowBenchmarks', false)}
-                  className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-red-400 bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-red-500/40 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-red-400 bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-red-500/40 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   title="Remove this Benchmarks section"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Remove Section</span>
                 </button>
               </div>
@@ -678,8 +678,8 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
 
     if (blockId === 'resume:executive') {
       return (
-        <div className="relative bg-zinc-950/80 border border-zinc-800 rounded-3xl p-8 space-y-3 print:bg-white print:border-zinc-300 print:p-5 print:rounded-xl print:break-inside-avoid">
-          <div className="flex items-center justify-between">
+        <div className="relative bg-zinc-950/80 border border-zinc-800 rounded-3xl p-5 sm:p-8 space-y-3 print:bg-white print:border-zinc-300 print:p-5 print:rounded-xl print:break-inside-avoid">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-mono uppercase tracking-widest text-red-500 print:text-red-700 font-semibold">
               <EditableText
                 value={siteContent?.resumeExecutiveKicker ?? 'EXECUTIVE DESIGN PROFILE'}
@@ -693,10 +693,10 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
               <button
                 type="button"
                 onClick={() => onUpdateSiteContent?.('resumeShowExecutiveProfile', false)}
-                className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-red-400 bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-red-500/40 rounded-lg transition-colors flex items-center gap-1 cursor-pointer print:hidden"
+                className="px-2.5 py-1 text-[11px] font-mono text-zinc-400 hover:text-red-400 bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-red-500/40 rounded-lg transition-colors flex items-center gap-1 cursor-pointer print:hidden whitespace-nowrap shrink-0"
                 title="Remove Executive Profile section"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Remove Section</span>
               </button>
             )}
@@ -784,7 +784,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
                       as="span"
                     />
                   </div>
-                  <div className="text-zinc-400 print:text-zinc-700 font-light leading-relaxed text-justify">
+                  <div className="text-zinc-400 print:text-zinc-700 font-light leading-relaxed">
                     <EditableText
                       value={skill.items}
                       onChange={(v) => handleUpdateSkill(skill.id, { items: v })}
@@ -866,8 +866,8 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <span className="px-3 py-1 bg-zinc-900 border border-zinc-800 rounded-xl font-mono text-[11px] text-red-400 print:bg-zinc-100 print:border-zinc-300 print:text-red-700">
+                <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                  <span className="px-3 py-1 bg-zinc-900 border border-zinc-800 rounded-xl font-mono text-[11px] text-red-400 print:bg-zinc-100 print:border-zinc-300 print:text-red-700 whitespace-nowrap">
                     <EditableText
                       value={edu.badge}
                       onChange={(v) => handleUpdateEducation(edu.id, { badge: v })}
@@ -1028,7 +1028,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
                           as="span"
                         />
                       </h3>
-                      <p className="text-xs text-zinc-400 print:text-zinc-700 leading-relaxed text-justify">
+                      <p className="text-xs text-zinc-400 print:text-zinc-700 leading-relaxed">
                         <EditableText
                           value={card.description}
                           onChange={(v) =>

@@ -113,7 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <motion.span
                     layoutId="header-active-nav-indicator"
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    className="absolute -bottom-1 left-0 right-0 h-0.5 bg-red-500 rounded-full shadow-[0_0_8px_rgba(239,68,68,0.8)]"
+                    className="absolute -bottom-1 left-0 right-0 h-0.5 bg-gradient-to-r from-[#180406] via-red-600 to-red-400 rounded-full shadow-[0_0_8px_rgba(239,68,68,0.8)]"
                   />
                 )}
               </button>
@@ -126,7 +126,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => handleNavClick('contact')}
-            className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded-xl transition-colors duration-150 whitespace-nowrap shrink-0 font-sans shadow-md shadow-red-600/30 hover:shadow-red-600/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+            className="flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded-xl transition-all duration-150 whitespace-nowrap shrink-0 font-sans shadow-md shadow-red-600/30 hover:shadow-red-600/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
           >
             <span>Get In Touch</span>
           </button>
