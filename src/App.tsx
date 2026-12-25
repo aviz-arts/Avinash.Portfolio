@@ -36,6 +36,8 @@ import {
 import { CustomSectionCard, CustomSectionAddPrompt } from './components/portfolio/CustomSectionRenderer';
 import { EditableText } from './components/common/EditableText';
 import { CustomCursor } from './components/common/CustomCursor';
+import { ParallaxBackground } from './components/common/ParallaxBackground';
+import { ParallaxEditorModal } from './components/owner/ParallaxEditorModal';
 import { SectionReorderWrapper, useTabSectionDrag } from './components/owner/SectionReorderWrapper';
 import {
   reconcileTabSectionOrder,
@@ -55,6 +57,9 @@ import {
   getStoredSiteContent,
   saveStoredSiteContent,
   updateSiteContentKey,
+  propagateSiteContentChange,
+  propagateProfileChange,
+  syncSharedSiteAndProfileFields,
   getStoredResumePdf,
   saveStoredResumePdf,
   generateDefaultResumePdfDataUrl,
@@ -125,6 +130,10 @@ export default function App() {
   const [projects, setProjects] = useState<ProjectItem[]>(() => getStoredProjects());
   const [profile, setProfile] = useState<OwnerProfile>(() => getStoredProfile());
   const [siteContent, setSiteContent] = useState<SiteContent>(() => getStoredSiteContent());
+  const profileRef = useRef<OwnerProfile>(profile);
+  const siteContentRef = useRef<SiteContent>(siteContent);
+  profileRef.current = profile;
+  siteContentRef.current = siteContent;
   const [resumePdf, setResumePdf] = useState<StoredResumePdf | null>(() => getStoredResumePdf());
   const [customSections, setCustomSections] = useState<CustomSection[]>(() => getStoredCustomSections());
   const [resumeMilestones, setResumeMilestones] = useState<ResumeMilestone[]>(() => getStoredResumeMilestones());
@@ -142,6 +151,7 @@ export default function App() {
   const [isProfileEditorOpen, setIsProfileEditorOpen] = useState(false);
   const [isResumeUploaderOpen, setIsResumeUploaderOpen] = useState(false);
   const [isSiteContentEditorOpen, setIsSiteContentEditorOpen] = useState(false);
+  const [isParallaxEditorOpen, setIsParallaxEditorOpen] = useState(false);
   const [isSectionManagerOpen, setIsSectionManagerOpen] = useState(false);
   const [sectionManagerTargetTab, setSectionManagerTargetTab] = useState<'home' | 'work' | 'about' | 'resume' | 'contact'>('work');
   const [editingCustomSection, setEditingCustomSection] = useState<CustomSection | null>(null);
@@ -586,10 +596,19 @@ export default function App() {
     }
   };
 
-  // Single-line text update handler for EditableText and custom fields
+  // Single-line text update handler with automatic cross-site synchronization
   const handleUpdateSiteLine = <K extends keyof SiteContent>(key: K, val: any) => {
-    setSiteContent((prev) => updateSiteContentKey(key, val, prev));
-    showBanner(`Updated: ${String(key)}`);
+    const synced = propagateSiteContentChange(
+      key,
+      val,
+      siteContentRef.current,
+      profileRef.current
+    );
+    siteContentRef.current = synced.siteContent;
+    profileRef.current = synced.profile;
+    setSiteContent(synced.siteContent);
+    setProfile(synced.profile);
+    showBanner(val === '' ? `Removed: ${String(key)}` : `Updated: ${String(key)}`);
   };
 
   // Owner Handlers
@@ -622,12 +641,16 @@ export default function App() {
   };
 
   const handleSaveProfile = (newProfile: OwnerProfile) => {
-    saveStoredProfile(newProfile);
-    setProfile(newProfile);
-    if (newProfile.avatarUrl && newProfile.avatarUrl !== siteContent.avatarUrl) {
-      handleUpdateSiteLine('avatarUrl', newProfile.avatarUrl);
-    }
-    showBanner('Site profile and experience updated.');
+    const synced = propagateProfileChange(
+      newProfile,
+      profileRef.current,
+      siteContentRef.current
+    );
+    profileRef.current = synced.profile;
+    siteContentRef.current = synced.siteContent;
+    setProfile(synced.profile);
+    setSiteContent(synced.siteContent);
+    showBanner('Site profile and shared details synced across the website.');
   };
 
   // Custom Sections Handlers (Add or manage sections in tabs)
@@ -678,6 +701,12 @@ export default function App() {
     const res = deleteResumeMilestone(id, resumeMilestones);
     setResumeMilestones(res);
     showBanner('Milestone deleted.');
+  };
+
+  const handleReorderResumeMilestones = (nextMilestones: ResumeMilestone[]) => {
+    saveStoredResumeMilestones(nextMilestones);
+    setResumeMilestones(nextMilestones);
+    showBanner('Timeline chapters reordered.');
   };
 
   const handleExportBackup = () => {
@@ -977,6 +1006,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#050505] text-zinc-100 flex flex-col selection:bg-red-500/30 selection:text-white print:bg-white print:text-zinc-950">
+      {/* Interactive Multi-Layer Parallax Background */}
+      <ParallaxBackground settings={siteContent.parallaxSettings} />
+
       {/* Unique Smooth Interactive Cursor */}
       <div className="print:hidden">
         <CustomCursor />
@@ -1052,6 +1084,8 @@ export default function App() {
           onOpenGitHubSync={() => setIsGitHubSyncOpen(true)}
           isTrustedDevice={trustedDeviceInfo.isTrusted}
           trustedRemainingMs={trustedDeviceInfo.remainingMs}
+          ownerEmail={siteContent.contactEmail || profile.email || undefined}
+          onOpenParallaxEditor={() => setIsParallaxEditorOpen(true)}
         />
       )}
 
@@ -1079,12 +1113,14 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         avatarUrl={siteContent.avatarUrl || DEFAULT_AVATAR_URL}
+        brandName={profile.name || siteContent.heroKickerName}
+        brandSubtitle={profile.title ?? siteContent.heroKickerSubtitle}
         onOpenOwnerLogin={() => setIsOwnerLoginOpen(true)}
         isOwner={isOwner}
         showOwnerTrigger={showOwnerTrigger}
       />
 
-      <main className="flex-1">
+      <main className="flex-1 relative z-10">
         {activeTab === 'home' && (() => {
           const renderHomeWrapper = (blockId: string, children: React.ReactNode, className = '') => {
             const posIdx = homeVisibleOrder.indexOf(blockId);
@@ -1155,25 +1191,33 @@ export default function App() {
               )}
 
               {/* Unboxed Kicker (§1.A Zero-Pill Rule) */}
-              <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 mb-4 tracking-wide uppercase flex-wrap">
-                <span className="text-red-500 font-bold">
-                  <EditableText
-                    value={siteContent.heroKickerName}
-                    onChange={(v) => handleUpdateSiteLine('heroKickerName', v)}
-                    isOwner={ownerCanEdit}
-                    label="Artist Name"
-                  />
-                </span>
-                <span aria-hidden="true" className="text-zinc-600">·</span>
-                <span>
-                  <EditableText
-                    value={siteContent.heroKickerSubtitle}
-                    onChange={(v) => handleUpdateSiteLine('heroKickerSubtitle', v)}
-                    isOwner={ownerCanEdit}
-                    label="Engine & Focus"
-                  />
-                </span>
-              </div>
+              {(ownerCanEdit || siteContent.heroKickerName || siteContent.heroKickerSubtitle) && (
+                <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 mb-4 tracking-wide uppercase flex-wrap">
+                  {(ownerCanEdit || siteContent.heroKickerName) && (
+                    <span className="text-red-500 font-bold">
+                      <EditableText
+                        value={siteContent.heroKickerName}
+                        onChange={(v) => handleUpdateSiteLine('heroKickerName', v)}
+                        isOwner={ownerCanEdit}
+                        label="Artist Name"
+                      />
+                    </span>
+                  )}
+                  {(ownerCanEdit || (siteContent.heroKickerName && siteContent.heroKickerSubtitle)) && (
+                    <span aria-hidden="true" className="text-zinc-600">·</span>
+                  )}
+                  {(ownerCanEdit || siteContent.heroKickerSubtitle) && (
+                    <span>
+                      <EditableText
+                        value={siteContent.heroKickerSubtitle}
+                        onChange={(v) => handleUpdateSiteLine('heroKickerSubtitle', v)}
+                        isOwner={ownerCanEdit}
+                        label="Engine & Focus"
+                      />
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* Refined Display Headline */}
               <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-display font-extrabold tracking-tight text-white leading-[1.08] text-balance">
@@ -1939,6 +1983,7 @@ export default function App() {
               onUpdateMilestone={handleUpdateResumeMilestone}
               onCreateMilestone={handleCreateResumeMilestone}
               onDeleteMilestone={handleDeleteResumeMilestone}
+              onReorderMilestones={handleReorderResumeMilestones}
               customSections={customSections}
               onUpdateCustomSection={handleUpdateCustomSection}
               onDeleteCustomSection={handleDeleteCustomSection}
@@ -1986,26 +2031,32 @@ export default function App() {
 </main>
 
       {/* 8. Quiet Footer */}
-      <footer className="print:hidden py-12 border-t border-zinc-800/80 bg-[#000000] text-zinc-500 text-xs font-mono">
+      <footer className="relative z-10 print:hidden py-12 border-t border-zinc-800/80 bg-[#000000]/90 backdrop-blur-sm text-zinc-500 text-xs font-mono">
         <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <span className="text-zinc-300 font-semibold font-display">
-              <EditableText
-                value={siteContent.footerName}
-                onChange={(v) => handleUpdateSiteLine('footerName', v)}
-                isOwner={ownerCanEdit}
-                label="Footer Name"
-              />
-            </span>
-            <span>—</span>
-            <span>
-              <EditableText
-                value={siteContent.footerRole}
-                onChange={(v) => handleUpdateSiteLine('footerRole', v)}
-                isOwner={ownerCanEdit}
-                label="Footer Role"
-              />
-            </span>
+            {(ownerCanEdit || siteContent.footerName) && (
+              <span className="text-zinc-300 font-semibold font-display">
+                <EditableText
+                  value={siteContent.footerName}
+                  onChange={(v) => handleUpdateSiteLine('footerName', v)}
+                  isOwner={ownerCanEdit}
+                  label="Footer Name"
+                />
+              </span>
+            )}
+            {(ownerCanEdit || (siteContent.footerName && siteContent.footerRole)) && (
+              <span aria-hidden="true">—</span>
+            )}
+            {(ownerCanEdit || siteContent.footerRole) && (
+              <span>
+                <EditableText
+                  value={siteContent.footerRole}
+                  onChange={(v) => handleUpdateSiteLine('footerRole', v)}
+                  isOwner={ownerCanEdit}
+                  label="Footer Role"
+                />
+              </span>
+            )}
           </div>
 
           {/* Owner badge (Only visible when logged in) */}
@@ -2030,7 +2081,13 @@ export default function App() {
                 setIsOwnerLoginOpen(true);
               }
             }}
-            title={isOwner ? undefined : "Avinash · Game Designer & Lighting Artist"}
+            title={
+              isOwner
+                ? undefined
+                : [profile.name || siteContent.footerName, profile.title || siteContent.footerRole]
+                    .filter(Boolean)
+                    .join(' · ') || undefined
+            }
             className="cursor-default select-none"
           >
             © {new Date().getFullYear()} <EditableText
@@ -2079,9 +2136,16 @@ export default function App() {
         initialTab={siteContentEditorTab}
         onClose={() => setIsSiteContentEditorOpen(false)}
         onSave={(updated) => {
-          saveStoredSiteContent(updated);
-          setSiteContent(updated);
-          showBanner('All website text lines updated successfully!');
+          const synced = syncSharedSiteAndProfileFields(
+            updated,
+            siteContentRef.current,
+            profileRef.current
+          );
+          siteContentRef.current = synced.siteContent;
+          profileRef.current = synced.profile;
+          setSiteContent(synced.siteContent);
+          setProfile(synced.profile);
+          showBanner('All website text lines updated & synced across the site!');
         }}
       />
 
@@ -2186,6 +2250,16 @@ export default function App() {
               updateBaseline: true,
             });
           }}
+        />
+      )}
+
+      {/* Owner-Only Parallax Background Settings Modal */}
+      {isOwner && (
+        <ParallaxEditorModal
+          isOpen={isParallaxEditorOpen}
+          onClose={() => setIsParallaxEditorOpen(false)}
+          settings={siteContent.parallaxSettings}
+          onChange={(nextSettings) => handleUpdateSiteLine('parallaxSettings', nextSettings)}
         />
       )}
     </div>

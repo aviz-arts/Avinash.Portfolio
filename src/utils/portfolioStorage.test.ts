@@ -542,5 +542,126 @@ test('contactEmail defaults to aviz.arts@gmail.com and upgrades legacy owner ema
   // Custom non-legacy email is preserved
   updateSiteContentKey('contactEmail', 'studio-inquiries@example.com', DEFAULT_SITE_CONTENT);
   assert.equal(getStoredSiteContent().contactEmail, 'studio-inquiries@example.com');
+
+  // Intentionally cleared email persists as empty string instead of snapping back to default
+  updateSiteContentKey('contactEmail', '', DEFAULT_SITE_CONTENT);
+  assert.equal(getStoredSiteContent().contactEmail, '');
+});
+
+test('cleared optional text fields like resumeHeaderEngine persist as empty strings', () => {
+  const cleared = updateSiteContentKey('resumeHeaderEngine', '', DEFAULT_SITE_CONTENT);
+  assert.equal(cleared.resumeHeaderEngine, '');
+  assert.equal(getStoredSiteContent().resumeHeaderEngine, '');
+});
+
+test('bidirectional cross-site sync propagates name, role, email, lead copy, and stats across siteContent and profile', async () => {
+  const {
+    propagateSiteContentChange,
+    propagateProfileChange,
+    syncSharedSiteAndProfileFields,
+  } = await import('./portfolioStorage');
+
+  const baseSite = {
+    ...DEFAULT_SITE_CONTENT,
+    resumeHeaderHeadline: `${DEFAULT_PROFILE.name} — Resume`,
+    footerCopyright: `${DEFAULT_PROFILE.name}. Crafted with precision.`,
+  };
+
+  // Editing name in Hero propagates to About portrait, Footer, Resume headline, Copyright, and Profile
+  const afterName = propagateSiteContentChange('heroKickerName', 'Avinash R', baseSite, DEFAULT_PROFILE);
+  assert.equal(afterName.siteContent.aboutPortraitName, 'Avinash R');
+  assert.equal(afterName.siteContent.footerName, 'Avinash R');
+  assert.equal(afterName.siteContent.resumeHeaderHeadline, 'Avinash R — Resume');
+  assert.equal(afterName.siteContent.footerCopyright, 'Avinash R. Crafted with precision.');
+  assert.equal(afterName.profile.name, 'Avinash R');
+
+  // Editing role/title propagates across Hero, About, Resume, Footer, and Profile
+  const afterRole = propagateSiteContentChange(
+    'resumeHeaderRole',
+    'Lead Game Designer | Lighting Lead',
+    afterName.siteContent,
+    afterName.profile
+  );
+  assert.equal(afterRole.siteContent.heroKickerSubtitle, 'Lead Game Designer | Lighting Lead');
+  assert.equal(afterRole.siteContent.aboutHeadline, 'Lead Game Designer | Lighting Lead');
+  assert.equal(afterRole.siteContent.aboutPortraitTitle, 'Lead Game Designer | Lighting Lead');
+  assert.equal(afterRole.siteContent.footerRole, 'Lead Game Designer | Lighting Lead');
+  assert.equal(afterRole.profile.title, 'Lead Game Designer | Lighting Lead');
+
+  // Editing contactEmail propagates to profile.email
+  const afterEmail = propagateSiteContentChange(
+    'contactEmail',
+    'lead@studio.dev',
+    afterRole.siteContent,
+    afterRole.profile
+  );
+  assert.equal(afterEmail.profile.email, 'lead@studio.dev');
+
+  // Editing stat1Value propagates to benchmark 1 and profile.stats.shippedTitles
+  const afterStat = propagateSiteContentChange(
+    'stat1Value',
+    '6 Titles',
+    afterEmail.siteContent,
+    afterEmail.profile
+  );
+  assert.equal(afterStat.siteContent.resumeBenchmark1Value, '6 Titles');
+  assert.equal(afterStat.profile.stats.shippedTitles, '6 Titles');
+
+  // Reverse direction: Profile editor changes propagate back to siteContent
+  const afterProfileEdit = propagateProfileChange(
+    {
+      ...afterStat.profile,
+      name: 'Avi Rao',
+      email: 'avi@studio.dev',
+      leadCopy: 'Updated executive narrative.',
+    },
+    afterStat.profile,
+    afterStat.siteContent
+  );
+  assert.equal(afterProfileEdit.siteContent.heroKickerName, 'Avi Rao');
+  assert.equal(afterProfileEdit.siteContent.footerName, 'Avi Rao');
+  assert.equal(afterProfileEdit.siteContent.contactEmail, 'avi@studio.dev');
+  assert.equal(afterProfileEdit.siteContent.heroLeadCopy, 'Updated executive narrative.');
+  assert.equal(afterProfileEdit.siteContent.resumeExecutiveText, 'Updated executive narrative.');
+
+  // Bulk SiteContentEditorModal save syncs changed shared fields into profile & sibling fields
+  const afterBulk = syncSharedSiteAndProfileFields(
+    {
+      ...afterProfileEdit.siteContent,
+      footerRole: 'Principal Systems Designer',
+    },
+    afterProfileEdit.siteContent,
+    afterProfileEdit.profile
+  );
+  assert.equal(afterBulk.profile.title, 'Principal Systems Designer');
+  assert.equal(afterBulk.siteContent.heroKickerSubtitle, 'Principal Systems Designer');
+  assert.equal(afterBulk.siteContent.resumeHeaderRole, 'Principal Systems Designer');
+});
+
+test('parallaxSettings defaults and persists custom owner mode edits', async () => {
+  const { DEFAULT_PARALLAX_SETTINGS } = await import('./portfolioStorage');
+  assert.equal(DEFAULT_SITE_CONTENT.parallaxSettings?.enabled, true);
+  assert.equal(DEFAULT_SITE_CONTENT.parallaxSettings?.pointerStrength, 1.0);
+
+  const customSettings = {
+    ...DEFAULT_PARALLAX_SETTINGS,
+    pointerStrength: 1.6,
+    scrollStrength: 1.4,
+    gridOpacity: 0.3,
+    motesCount: 72,
+    spotlightEnabled: false,
+  };
+
+  const updated = updateSiteContentKey('parallaxSettings', customSettings, DEFAULT_SITE_CONTENT);
+  assert.deepEqual(updated.parallaxSettings, customSettings);
+  assert.deepEqual(getStoredSiteContent().parallaxSettings, customSettings);
+
+  // Supports JSON string updates cleanly
+  const fromJson = updateSiteContentKey(
+    'parallaxSettings',
+    JSON.stringify({ ...customSettings, enabled: false }),
+    updated
+  );
+  assert.equal(fromJson.parallaxSettings?.enabled, false);
 });
 

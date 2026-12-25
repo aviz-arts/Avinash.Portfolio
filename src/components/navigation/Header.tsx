@@ -10,6 +10,8 @@ interface HeaderProps {
   onOpenOwnerLogin?: () => void;
   isOwner?: boolean;
   showOwnerTrigger?: boolean;
+  brandName?: string;
+  brandSubtitle?: string;
 }
 
 const NAV_TABS: Array<{
@@ -29,7 +31,11 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectTab,
   avatarUrl = '/assets/aistudio/pic_fe23a188.jpg',
   onOpenOwnerLogin,
+  brandName = 'Avinash',
+  brandSubtitle = 'Game Designer | Lighting Artist',
 }) => {
+  const displayName = (brandName || 'Avinash').trim();
+  const displaySubtitle = (brandSubtitle || '').trim();
   const [avatarClicks, setAvatarClicks] = useState<number[]>([]);
 
   const handleNavClick = (tab: 'home' | 'work' | 'about' | 'resume' | 'contact') => {
@@ -59,12 +65,12 @@ export const Header: React.FC<HeaderProps> = ({
           type="button"
           onClick={handleAvatarClick}
           className="order-1 flex items-center gap-2.5 sm:gap-3 text-left group cursor-pointer min-w-0 lg:justify-self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70 rounded-xl"
-          title="Avinash · Game Designer | Lighting Artist"
+          title={displaySubtitle ? `${displayName} · ${displaySubtitle}` : displayName}
         >
           <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border-2 border-red-500/80 group-hover:border-red-400 transition-colors duration-200 shadow-sm shadow-red-500/20 shrink-0">
             <img
               src={avatarUrl}
-              alt="Avinash"
+              alt={displayName}
               decoding="async"
               className="w-full h-full object-cover object-top"
               onError={(e) => {
@@ -74,11 +80,13 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
           <div className="flex flex-col min-w-0">
             <span className="text-base sm:text-xl font-display font-black tracking-tight text-white group-hover:text-red-400 transition-colors uppercase leading-tight truncate">
-              AVINASH
+              {displayName}
             </span>
-            <span className="text-[10px] sm:text-[11px] font-mono text-zinc-500 group-hover:text-zinc-400 transition-colors tracking-wider mt-0.5 truncate">
-              Game Designer | Lighting Artist
-            </span>
+            {displaySubtitle && (
+              <span className="text-[10px] sm:text-[11px] font-mono text-zinc-500 group-hover:text-zinc-400 transition-colors tracking-wider mt-0.5 truncate">
+                {displaySubtitle}
+              </span>
+            )}
           </div>
         </button>
 

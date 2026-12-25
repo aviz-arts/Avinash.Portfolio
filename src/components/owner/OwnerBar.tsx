@@ -19,6 +19,7 @@ import {
   GitBranch,
   AlertTriangle,
   Clock,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type { GitHubSyncState } from './GitHubSyncModal';
 import { formatTrustedRemaining } from '../../utils/portfolioStorage';
@@ -48,6 +49,8 @@ interface OwnerBarProps {
   onOpenGitHubSync?: () => void;
   isTrustedDevice?: boolean;
   trustedRemainingMs?: number;
+  ownerEmail?: string;
+  onOpenParallaxEditor?: () => void;
 }
 
 export const OwnerBar: React.FC<OwnerBarProps> = ({
@@ -75,6 +78,8 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
   onOpenGitHubSync,
   isTrustedDevice = false,
   trustedRemainingMs = 0,
+  ownerEmail = 'aviz.arts@gmail.com',
+  onOpenParallaxEditor,
 }) => {
   return (
     <div className="print:hidden bg-zinc-950/98 border-b border-red-950/80 text-zinc-200 py-2 text-xs font-mono sticky top-0 z-50">
@@ -83,7 +88,7 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           <ShieldCheck className="w-4 h-4 text-red-500" />
           <span className="font-semibold text-white">Owner Mode Active:</span>
-          <span className="text-zinc-400">aviz.arts@gmail.com</span>
+          <span className="text-zinc-400">{ownerEmail}</span>
 
           {hasUnsavedChanges && (
             <span className="inline-flex items-center gap-1.5 text-amber-300 border-l border-zinc-800 pl-2.5 text-[11px]">
@@ -227,6 +232,18 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
             <Edit3 className="w-3.5 h-3.5 text-red-400" />
             <span>Profile &amp; Bio</span>
           </button>
+
+          {onOpenParallaxEditor && (
+            <button
+              type="button"
+              onClick={onOpenParallaxEditor}
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 rounded-lg transition-colors cursor-pointer"
+              title="Customize interactive parallax background strength, grid, glow, and dust motes"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-red-400" />
+              <span>Parallax</span>
+            </button>
+          )}
 
           {onOpenSecurity && (
             <button

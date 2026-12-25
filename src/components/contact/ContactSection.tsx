@@ -87,7 +87,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   }, [projectOptions, formData.projectType]);
 
   const email = resolveRecipientEmail(siteContent.contactEmail);
-  const phone = siteContent.contactPhone || '+91 9361287193';
+  const phone = siteContent.contactPhone ?? '+91 9361287193';
 
   const showEmailCard = siteContent.contactShowEmailCard !== false;
   const showPhoneCard = siteContent.contactShowPhoneCard !== false;
@@ -262,7 +262,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         <div>
           <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 font-semibold">
             <EditableText
-              value={siteContent.contactEmailCardLabel || 'EMAIL'}
+              value={siteContent.contactEmailCardLabel ?? 'EMAIL'}
               onChange={(v) => handleUpdate('contactEmailCardLabel', v)}
               isOwner={isOwner}
               label="Email Card Heading"
@@ -271,7 +271,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           </div>
           <div className="text-lg sm:text-xl font-display font-bold text-white group-hover:text-red-400 transition-colors mt-0.5 break-all">
             <EditableText
-              value={email}
+              value={siteContent.contactEmail ?? email}
               onChange={(v) => handleUpdate('contactEmail', v)}
               isOwner={isOwner}
               label="Contact Email"
@@ -279,19 +279,21 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           </div>
         </div>
 
-        <p className="text-xs text-zinc-400 leading-relaxed font-light text-justify">
-          <EditableText
-            value={
-              siteContent.contactEmailNote ||
-              'Best for project inquiries and collaborations. I typically respond within 24-48 hours.'
-            }
-            onChange={(v) => handleUpdate('contactEmailNote', v)}
-            isOwner={isOwner}
-            label="Email Note"
-            multiline={true}
-            as="span"
-          />
-        </p>
+        {(isOwner || (siteContent.contactEmailNote ?? 'Best for project inquiries and collaborations. I typically respond within 24-48 hours.')) && (
+          <p className="text-xs text-zinc-400 leading-relaxed font-light text-justify">
+            <EditableText
+              value={
+                siteContent.contactEmailNote ??
+                'Best for project inquiries and collaborations. I typically respond within 24-48 hours.'
+              }
+              onChange={(v) => handleUpdate('contactEmailNote', v)}
+              isOwner={isOwner}
+              label="Email Note"
+              multiline={true}
+              as="span"
+            />
+          </p>
+        )}
       </div>
 
       <div className="pt-6 mt-4 border-t border-zinc-900 flex items-center justify-between">
@@ -304,7 +306,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         </a>
         <span className="text-[11px] font-mono text-zinc-500">
           <EditableText
-            value={siteContent.contactEmailCardBadge || 'Fast Turnaround'}
+            value={siteContent.contactEmailCardBadge ?? 'Fast Turnaround'}
             onChange={(v) => handleUpdate('contactEmailCardBadge', v)}
             isOwner={isOwner}
             label="Email Card Badge"
@@ -349,7 +351,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         <div>
           <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 font-semibold">
             <EditableText
-              value={siteContent.contactPhoneCardLabel || 'PHONE / WHATSAPP'}
+              value={siteContent.contactPhoneCardLabel ?? 'PHONE / WHATSAPP'}
               onChange={(v) => handleUpdate('contactPhoneCardLabel', v)}
               isOwner={isOwner}
               label="Phone Card Heading"
@@ -366,19 +368,21 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           </div>
         </div>
 
-        <p className="text-xs text-zinc-400 leading-relaxed font-light text-justify">
-          <EditableText
-            value={
-              siteContent.contactPhoneNote ||
-              'For urgent matters or quick calls. Available during IST business hours.'
-            }
-            onChange={(v) => handleUpdate('contactPhoneNote', v)}
-            isOwner={isOwner}
-            label="Phone Note"
-            multiline={true}
-            as="span"
-          />
-        </p>
+        {(isOwner || (siteContent.contactPhoneNote ?? 'For urgent matters or quick calls. Available during IST business hours.')) && (
+          <p className="text-xs text-zinc-400 leading-relaxed font-light text-justify">
+            <EditableText
+              value={
+                siteContent.contactPhoneNote ??
+                'For urgent matters or quick calls. Available during IST business hours.'
+              }
+              onChange={(v) => handleUpdate('contactPhoneNote', v)}
+              isOwner={isOwner}
+              label="Phone Note"
+              multiline={true}
+              as="span"
+            />
+          </p>
+        )}
       </div>
 
       <div className="pt-6 mt-4 border-t border-zinc-900 flex items-center justify-between">
@@ -391,7 +395,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         </a>
         <span className="text-[11px] font-mono text-zinc-500">
           <EditableText
-            value={siteContent.contactPhoneCardBadge || 'IST Business Hours'}
+            value={siteContent.contactPhoneCardBadge ?? 'IST Business Hours'}
             onChange={(v) => handleUpdate('contactPhoneCardBadge', v)}
             isOwner={isOwner}
             label="Phone Card Badge"
@@ -409,7 +413,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         <div className="text-center max-w-2xl mx-auto space-y-3">
           <div className="text-xs font-mono tracking-widest text-red-500 uppercase font-semibold">
             <EditableText
-              value={siteContent.contactKicker || 'GET IN TOUCH'}
+              value={siteContent.contactKicker ?? 'GET IN TOUCH'}
               onChange={(v) => handleUpdate('contactKicker', v)}
               isOwner={isOwner}
               label="Contact Kicker"
@@ -418,7 +422,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-display font-black text-white tracking-tight">
             <EditableText
-              value={siteContent.contactHeadline || "Let's Work Together"}
+              value={siteContent.contactHeadline ?? "Let's Work Together"}
               onChange={(v) => handleUpdate('contactHeadline', v)}
               isOwner={isOwner}
               label="Contact Headline"
@@ -429,7 +433,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           <p className="text-sm sm:text-base text-zinc-400 font-light leading-relaxed max-w-xl mx-auto pt-2">
             <EditableText
               value={
-                siteContent.contactSubtitle ||
+                siteContent.contactSubtitle ??
                 "Have a project in mind? I'd love to hear about it. Reach out for collaborations, freelance work, or just to say hello."
               }
               onChange={(v) => handleUpdate('contactSubtitle', v)}
@@ -464,7 +468,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               <MessageSquare className="w-5 h-5 text-red-500" />
               <h3 className="text-lg font-display font-bold text-white">
                 <EditableText
-                  value={siteContent.contactFormTitle || 'Send Direct Message'}
+                  value={siteContent.contactFormTitle ?? 'Send Direct Message'}
                   onChange={(v) => handleUpdate('contactFormTitle', v)}
                   isOwner={isOwner}
                   label="Direct Message Form Title"
@@ -690,7 +694,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           <MapPin className="w-4 h-4 text-red-500 shrink-0" />
           <span>
             <EditableText
-              value={siteContent.contactLocationText || 'Based in India · Available Worldwide'}
+              value={siteContent.contactLocationText ?? 'Based in India · Available Worldwide'}
               onChange={(v) => handleUpdate('contactLocationText', v)}
               isOwner={isOwner}
               label="Location Text"
@@ -729,7 +733,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-80px)] py-12 sm:py-16 overflow-hidden bg-[#050505]">
+    <div className="relative min-h-[calc(100vh-80px)] py-12 sm:py-16 overflow-hidden bg-transparent">
       {/* Atmospheric ambient lighting & vignette */}
       <div className="absolute inset-0 pointer-events-none z-0">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[480px] bg-[radial-gradient(closest-side,rgba(220,38,38,0.12),transparent)] rounded-full" />

@@ -251,11 +251,38 @@ export interface SiteContent {
   tabSectionOrders?: Partial<Record<'home' | 'work' | 'about' | 'resume' | 'contact', string[]>>;
   workReelsOrder?: ['player', 'slider'] | ['slider', 'player'];
 
+  // Interactive Parallax Background Settings
+  parallaxSettings?: ParallaxSettings;
+
   // Footer
   footerName: string;
   footerRole: string;
   footerCopyright: string;
 }
+
+export interface ParallaxSettings {
+  enabled: boolean;
+  pointerStrength: number; // 0 to 2
+  scrollStrength: number; // 0 to 2
+  gridOpacity: number; // 0 to 0.6
+  glowIntensity: number; // 0 to 2
+  spotlightEnabled: boolean;
+  motesEnabled: boolean;
+  motesCount: number; // 0 to 100
+  smoothing: number; // 0.02 to 0.2
+}
+
+export const DEFAULT_PARALLAX_SETTINGS: ParallaxSettings = {
+  enabled: true,
+  pointerStrength: 1.0,
+  scrollStrength: 1.0,
+  gridOpacity: 0.22,
+  glowIntensity: 1.0,
+  spotlightEnabled: true,
+  motesEnabled: true,
+  motesCount: 46,
+  smoothing: 0.06,
+};
 
 export interface ResumeMilestone {
   id: string;
@@ -573,6 +600,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   // Per-Tab Section Ordering
   tabSectionOrders: {},
   workReelsOrder: ['player', 'slider'],
+
+  // Interactive Parallax Background Settings
+  parallaxSettings: DEFAULT_PARALLAX_SETTINGS,
 
   // Footer
   footerName: 'Avinash',
@@ -918,7 +948,7 @@ export function getPublishedSiteContent(): SiteContent {
       ...DEFAULT_SITE_CONTENT,
       ...(RAW_BUNDLED_DATA.siteContent as Partial<SiteContent>),
     });
-    if (!merged.contactEmail || merged.contactEmail.toLowerCase() === 'avinashr5904@gmail.com') {
+    if (merged.contactEmail === undefined || merged.contactEmail.toLowerCase() === 'avinashr5904@gmail.com') {
       merged.contactEmail = OWNER_EMAIL;
     }
     return merged;
@@ -986,7 +1016,7 @@ export function getStoredSiteContent(): SiteContent {
       ...getPublishedSiteContent(),
       ...memoryPortfolioStore.siteContent,
     });
-    if (!merged.contactEmail || merged.contactEmail.toLowerCase() === 'avinashr5904@gmail.com') {
+    if (merged.contactEmail === undefined || merged.contactEmail.toLowerCase() === 'avinashr5904@gmail.com') {
       merged.contactEmail = OWNER_EMAIL;
     }
     return merged;
@@ -1051,7 +1081,10 @@ export function updateSiteContentKey<K extends keyof SiteContent>(
         parsedValue = value.split('\n').map((s: string) => s.trim()).filter(Boolean);
       }
     }
-  } else if ((key === 'tabSectionOrders' || key === 'workReelsOrder') && typeof value === 'string') {
+  } else if (
+    (key === 'tabSectionOrders' || key === 'workReelsOrder' || key === 'parallaxSettings') &&
+    typeof value === 'string'
+  ) {
     try {
       parsedValue = JSON.parse(value);
     } catch {
@@ -1061,6 +1094,323 @@ export function updateSiteContentKey<K extends keyof SiteContent>(
   const updated: SiteContent = sanitizeJsonStrings({ ...base, [key]: parsedValue });
   saveStoredSiteContent(updated);
   return updated;
+}
+
+/**
+ * Bidirectional single-source-of-truth propagation so changing a shared detail
+ * anywhere (name, role/title, email, headline, lead summary, avatar, philosophy,
+ * or core stats/benchmarks) updates every matching occurrence across the site.
+ */
+function applyNameAcrossSite(
+  name: string,
+  prevName: string,
+  site: SiteContent,
+  prof: OwnerProfile
+): void {
+  site.heroKickerName = name;
+  site.aboutPortraitName = name;
+  site.footerName = name;
+  prof.name = name;
+  prof.kicker = name && prof.title ? `${name} · ${prof.title}` : name || prof.title;
+
+  if (prevName && name) {
+    if (
+      site.resumeHeaderHeadline &&
+      (site.resumeHeaderHeadline === `${prevName} — Resume` ||
+        site.resumeHeaderHeadline === `${prevName} - Resume` ||
+        site.resumeHeaderHeadline.startsWith(`${prevName} — `))
+    ) {
+      site.resumeHeaderHeadline = site.resumeHeaderHeadline.replace(prevName, name);
+    }
+    if (
+      site.footerCopyright &&
+      site.footerCopyright.startsWith(`${prevName}.`)
+    ) {
+      site.footerCopyright = `${name}${site.footerCopyright.slice(prevName.length)}`;
+    }
+  }
+}
+
+function applyTitleAcrossSite(
+  title: string,
+  site: SiteContent,
+  prof: OwnerProfile
+): void {
+  site.heroKickerSubtitle = title;
+  site.aboutHeadline = title;
+  site.aboutPortraitTitle = title;
+  site.resumeHeaderRole = title;
+  site.footerRole = title;
+  prof.title = title;
+  prof.kicker = prof.name && title ? `${prof.name} · ${title}` : prof.name || title;
+}
+
+const STAT_SLOT_KEYS: Array<{
+  statValue: keyof SiteContent;
+  statLabel: keyof SiteContent;
+  benchValue: keyof SiteContent;
+  benchLabel: keyof SiteContent;
+  profileStat: keyof OwnerProfile['stats'];
+  index: number;
+}> = [
+  {
+    statValue: 'stat1Value',
+    statLabel: 'stat1Label',
+    benchValue: 'resumeBenchmark1Value',
+    benchLabel: 'resumeBenchmark1Label',
+    profileStat: 'shippedTitles',
+    index: 0,
+  },
+  {
+    statValue: 'stat2Value',
+    statLabel: 'stat2Label',
+    benchValue: 'resumeBenchmark2Value',
+    benchLabel: 'resumeBenchmark2Label',
+    profileStat: 'lumenFrametime',
+    index: 1,
+  },
+  {
+    statValue: 'stat3Value',
+    statLabel: 'stat3Label',
+    benchValue: 'resumeBenchmark3Value',
+    benchLabel: 'resumeBenchmark3Label',
+    profileStat: 'experienceYears',
+    index: 2,
+  },
+  {
+    statValue: 'stat4Value',
+    statLabel: 'stat4Label',
+    benchValue: 'resumeBenchmark4Value',
+    benchLabel: 'resumeBenchmark4Label',
+    profileStat: 'shadowPasses',
+    index: 3,
+  },
+];
+
+function syncStatSlot(
+  slot: (typeof STAT_SLOT_KEYS)[number],
+  value: string | undefined,
+  label: string | undefined,
+  site: SiteContent,
+  prof: OwnerProfile
+): void {
+  if (value !== undefined) {
+    (site as any)[slot.statValue] = value;
+    (site as any)[slot.benchValue] = value;
+    prof.stats = { ...prof.stats, [slot.profileStat]: value };
+    if (Array.isArray(site.aboutStats) && site.aboutStats[slot.index]) {
+      site.aboutStats = site.aboutStats.map((item, idx) =>
+        idx === slot.index ? { ...item, value } : item
+      );
+    }
+    if (Array.isArray(site.resumeBenchmarks) && site.resumeBenchmarks[slot.index]) {
+      site.resumeBenchmarks = site.resumeBenchmarks.map((item, idx) =>
+        idx === slot.index ? { ...item, value } : item
+      );
+    }
+  }
+  if (label !== undefined) {
+    (site as any)[slot.statLabel] = label;
+    (site as any)[slot.benchLabel] = label;
+    if (Array.isArray(site.aboutStats) && site.aboutStats[slot.index]) {
+      site.aboutStats = site.aboutStats.map((item, idx) =>
+        idx === slot.index ? { ...item, label } : item
+      );
+    }
+    if (Array.isArray(site.resumeBenchmarks) && site.resumeBenchmarks[slot.index]) {
+      site.resumeBenchmarks = site.resumeBenchmarks.map((item, idx) =>
+        idx === slot.index ? { ...item, label } : item
+      );
+    }
+  }
+}
+
+export function propagateSiteContentChange<K extends keyof SiteContent>(
+  key: K,
+  value: any,
+  prevContent: SiteContent,
+  prevProfile: OwnerProfile
+): { siteContent: SiteContent; profile: OwnerProfile } {
+  const updatedSite = updateSiteContentKey(key, value, prevContent);
+  const nextSite: SiteContent = { ...updatedSite };
+  const nextProfile: OwnerProfile = {
+    ...prevProfile,
+    stats: { ...prevProfile.stats },
+  };
+  const strVal = typeof updatedSite[key] === 'string' ? (updatedSite[key] as string) : '';
+
+  if (key === 'heroKickerName' || key === 'aboutPortraitName' || key === 'footerName') {
+    const prevName = (prevContent[key] as string) || prevProfile.name || '';
+    applyNameAcrossSite(strVal, prevName, nextSite, nextProfile);
+  } else if (
+    key === 'heroKickerSubtitle' ||
+    key === 'aboutHeadline' ||
+    key === 'aboutPortraitTitle' ||
+    key === 'resumeHeaderRole' ||
+    key === 'footerRole'
+  ) {
+    applyTitleAcrossSite(strVal, nextSite, nextProfile);
+  } else if (key === 'contactEmail') {
+    nextSite.contactEmail = strVal;
+    nextProfile.email = strVal;
+  } else if (key === 'heroHeadline') {
+    nextSite.heroHeadline = strVal;
+    nextProfile.headline = strVal;
+  } else if (key === 'heroLeadCopy' || key === 'resumeExecutiveText') {
+    nextSite.heroLeadCopy = strVal;
+    nextSite.resumeExecutiveText = strVal;
+    nextProfile.leadCopy = strVal;
+  } else if (key === 'avatarUrl') {
+    nextSite.avatarUrl = strVal;
+    nextProfile.avatarUrl = strVal;
+  } else if (key === 'philosophyCardTitle') {
+    nextSite.philosophyCardTitle = strVal;
+    nextProfile.philosophyTitle = strVal;
+  } else if (key === 'philosophyCardText') {
+    nextSite.philosophyCardText = strVal;
+    nextProfile.philosophyText = strVal;
+  } else if (key === 'aboutStats' && Array.isArray(updatedSite.aboutStats)) {
+    const prevArr = Array.isArray(prevContent.aboutStats) ? prevContent.aboutStats : [];
+    for (const slot of STAT_SLOT_KEYS) {
+      const nextItem = updatedSite.aboutStats[slot.index];
+      const prevItem = prevArr[slot.index];
+      if (!nextItem) continue;
+      if (!prevItem || nextItem.value !== prevItem.value) {
+        syncStatSlot(slot, nextItem.value, undefined, nextSite, nextProfile);
+      }
+      if (!prevItem || nextItem.label !== prevItem.label) {
+        syncStatSlot(slot, undefined, nextItem.label, nextSite, nextProfile);
+      }
+    }
+  } else if (key === 'resumeBenchmarks' && Array.isArray(updatedSite.resumeBenchmarks)) {
+    const prevArr = Array.isArray(prevContent.resumeBenchmarks) ? prevContent.resumeBenchmarks : [];
+    for (const slot of STAT_SLOT_KEYS) {
+      const nextItem = updatedSite.resumeBenchmarks[slot.index];
+      const prevItem = prevArr[slot.index];
+      if (!nextItem) continue;
+      if (!prevItem || nextItem.value !== prevItem.value) {
+        syncStatSlot(slot, nextItem.value, undefined, nextSite, nextProfile);
+      }
+      if (!prevItem || nextItem.label !== prevItem.label) {
+        syncStatSlot(slot, undefined, nextItem.label, nextSite, nextProfile);
+      }
+    }
+  } else {
+    for (const slot of STAT_SLOT_KEYS) {
+      if (key === slot.statValue || key === slot.benchValue) {
+        syncStatSlot(slot, strVal, undefined, nextSite, nextProfile);
+      } else if (key === slot.statLabel || key === slot.benchLabel) {
+        syncStatSlot(slot, undefined, strVal, nextSite, nextProfile);
+      }
+    }
+  }
+
+  saveStoredSiteContent(nextSite);
+  saveStoredProfile(nextProfile);
+  return { siteContent: nextSite, profile: nextProfile };
+}
+
+export function propagateProfileChange(
+  nextProfileInput: OwnerProfile,
+  prevProfile: OwnerProfile,
+  prevContent: SiteContent
+): { siteContent: SiteContent; profile: OwnerProfile } {
+  const nextSite: SiteContent = { ...prevContent };
+  const nextProfile: OwnerProfile = {
+    ...nextProfileInput,
+    stats: { ...nextProfileInput.stats },
+  };
+
+  if (nextProfile.name !== prevProfile.name) {
+    applyNameAcrossSite(nextProfile.name, prevProfile.name, nextSite, nextProfile);
+  }
+  if (nextProfile.title !== prevProfile.title) {
+    applyTitleAcrossSite(nextProfile.title, nextSite, nextProfile);
+  }
+  if (nextProfile.email !== prevProfile.email) {
+    nextSite.contactEmail = nextProfile.email;
+  }
+  if (nextProfile.headline !== prevProfile.headline) {
+    nextSite.heroHeadline = nextProfile.headline;
+  }
+  if (nextProfile.leadCopy !== prevProfile.leadCopy) {
+    nextSite.heroLeadCopy = nextProfile.leadCopy;
+    nextSite.resumeExecutiveText = nextProfile.leadCopy;
+  }
+  if (nextProfile.avatarUrl !== prevProfile.avatarUrl) {
+    nextSite.avatarUrl = nextProfile.avatarUrl;
+  }
+  if (nextProfile.philosophyTitle !== prevProfile.philosophyTitle) {
+    nextSite.philosophyCardTitle = nextProfile.philosophyTitle;
+  }
+  if (nextProfile.philosophyText !== prevProfile.philosophyText) {
+    nextSite.philosophyCardText = nextProfile.philosophyText;
+  }
+
+  for (const slot of STAT_SLOT_KEYS) {
+    if (nextProfile.stats[slot.profileStat] !== prevProfile.stats[slot.profileStat]) {
+      syncStatSlot(slot, nextProfile.stats[slot.profileStat], undefined, nextSite, nextProfile);
+    }
+  }
+
+  saveStoredProfile(nextProfile);
+  saveStoredSiteContent(nextSite);
+  return { siteContent: nextSite, profile: nextProfile };
+}
+
+export function syncSharedSiteAndProfileFields(
+  nextContentInput: SiteContent,
+  prevContent: SiteContent,
+  prevProfile: OwnerProfile
+): { siteContent: SiteContent; profile: OwnerProfile } {
+  let siteAcc: SiteContent = { ...nextContentInput };
+  let profileAcc: OwnerProfile = { ...prevProfile, stats: { ...prevProfile.stats } };
+
+  const watchedKeys: Array<keyof SiteContent> = [
+    'heroKickerName',
+    'aboutPortraitName',
+    'footerName',
+    'heroKickerSubtitle',
+    'aboutHeadline',
+    'aboutPortraitTitle',
+    'resumeHeaderRole',
+    'footerRole',
+    'contactEmail',
+    'heroHeadline',
+    'heroLeadCopy',
+    'resumeExecutiveText',
+    'avatarUrl',
+    'philosophyCardTitle',
+    'philosophyCardText',
+    'stat1Value',
+    'stat1Label',
+    'stat2Value',
+    'stat2Label',
+    'stat3Value',
+    'stat3Label',
+    'stat4Value',
+    'stat4Label',
+    'resumeBenchmark1Value',
+    'resumeBenchmark1Label',
+    'resumeBenchmark2Value',
+    'resumeBenchmark2Label',
+    'resumeBenchmark3Value',
+    'resumeBenchmark3Label',
+    'resumeBenchmark4Value',
+    'resumeBenchmark4Label',
+  ];
+
+  for (const key of watchedKeys) {
+    if (nextContentInput[key] !== prevContent[key]) {
+      const res = propagateSiteContentChange(key, nextContentInput[key], siteAcc, profileAcc);
+      siteAcc = res.siteContent;
+      profileAcc = res.profile;
+    }
+  }
+
+  saveStoredSiteContent(siteAcc);
+  saveStoredProfile(profileAcc);
+  return { siteContent: siteAcc, profile: profileAcc };
 }
 
 /**

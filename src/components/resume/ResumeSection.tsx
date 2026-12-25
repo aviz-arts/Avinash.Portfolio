@@ -411,20 +411,22 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
           {/* Top Action Bar & Header Banner */}
           <div className="p-5 sm:p-8 bg-zinc-950/95 border border-zinc-800 rounded-3xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 print:border-zinc-300 print:border-b print:border-t-0 print:border-x-0 print:rounded-none print:bg-white print:p-0 print:pb-4 print:shadow-none">
             <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-mono text-red-500 print:text-red-700 uppercase tracking-widest font-semibold">
-                <FileText className="w-4 h-4 shrink-0" />
-                <EditableText
-                  value={siteContent?.resumeHeaderKicker || 'OFFICIAL CURRICULUM VITAE'}
-                  onChange={(v) => onUpdateSiteContent?.('resumeHeaderKicker', v)}
-                  isOwner={isOwner}
-                  label="Resume Kicker"
-                  as="span"
-                />
-              </div>
+              {((siteContent?.resumeHeaderKicker ?? 'OFFICIAL CURRICULUM VITAE') || isOwner) && (
+                <div className="flex items-center gap-2 text-xs font-mono text-red-500 print:text-red-700 uppercase tracking-widest font-semibold">
+                  <FileText className="w-4 h-4 shrink-0" />
+                  <EditableText
+                    value={siteContent?.resumeHeaderKicker ?? 'OFFICIAL CURRICULUM VITAE'}
+                    onChange={(v) => onUpdateSiteContent?.('resumeHeaderKicker', v)}
+                    isOwner={isOwner}
+                    label="Resume Kicker"
+                    as="span"
+                  />
+                </div>
+              )}
 
               <h1 className="text-3xl sm:text-4xl font-display font-black text-white print:text-zinc-950 tracking-tight">
                 <EditableText
-                  value={siteContent?.resumeHeaderHeadline || `${profile.name} — Resume`}
+                  value={siteContent?.resumeHeaderHeadline ?? `${profile.name} — Resume`}
                   onChange={(v) => onUpdateSiteContent?.('resumeHeaderHeadline', v)}
                   isOwner={isOwner}
                   label="Resume Headline"
@@ -432,33 +434,58 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
                 />
               </h1>
 
-              <div className="text-xs font-mono text-zinc-400 print:text-zinc-600 flex flex-wrap items-center gap-3">
-                <span className="text-red-400 print:text-red-700 font-semibold">
-                  <EditableText
-                    value={siteContent?.resumeHeaderRole || profile.title}
-                    onChange={(v) => onUpdateSiteContent?.('resumeHeaderRole', v)}
-                    isOwner={isOwner}
-                    label="Resume Role"
-                    as="span"
-                  />
-                </span>
-                <span className="text-zinc-600 print:text-zinc-400">·</span>
-                <EditableText
-                  value={siteContent?.resumeHeaderEngine || 'Unreal Engine 5.4 · C++ & Blueprints'}
-                  onChange={(v) => onUpdateSiteContent?.('resumeHeaderEngine', v)}
-                  isOwner={isOwner}
-                  label="Resume Engine & Tools"
-                  as="span"
-                />
-                <span className="text-zinc-600 print:text-zinc-400">·</span>
-                <EditableText
-                  value={siteContent?.resumeHeaderAvailability || 'Available for Lead & Senior Roles'}
-                  onChange={(v) => onUpdateSiteContent?.('resumeHeaderAvailability', v)}
-                  isOwner={isOwner}
-                  label="Resume Availability"
-                  as="span"
-                />
-              </div>
+              {(() => {
+                const roleVal = siteContent?.resumeHeaderRole ?? profile.title;
+                const engineVal =
+                  siteContent?.resumeHeaderEngine ?? 'Unreal Engine 5.4 · C++ & Blueprints';
+                const availabilityVal =
+                  siteContent?.resumeHeaderAvailability ?? 'Available for Lead & Senior Roles';
+                const metaItems = [
+                  {
+                    key: 'resumeHeaderRole' as const,
+                    value: roleVal,
+                    label: 'Resume Role',
+                    className: 'text-red-400 print:text-red-700 font-semibold',
+                  },
+                  {
+                    key: 'resumeHeaderEngine' as const,
+                    value: engineVal,
+                    label: 'Resume Engine & Tools',
+                    className: '',
+                  },
+                  {
+                    key: 'resumeHeaderAvailability' as const,
+                    value: availabilityVal,
+                    label: 'Resume Availability',
+                    className: '',
+                  },
+                ].filter((item) => isOwner || Boolean(item.value));
+
+                if (metaItems.length === 0) return null;
+
+                return (
+                  <div className="text-xs font-mono text-zinc-400 print:text-zinc-600 flex flex-wrap items-center gap-3">
+                    {metaItems.map((item, idx) => (
+                      <React.Fragment key={item.key}>
+                        {idx > 0 && (
+                          <span aria-hidden="true" className="text-zinc-600 print:text-zinc-400">
+                            ·
+                          </span>
+                        )}
+                        <span className={item.className}>
+                          <EditableText
+                            value={item.value}
+                            onChange={(v) => onUpdateSiteContent?.(item.key, v)}
+                            isOwner={isOwner}
+                            label={item.label}
+                            as="span"
+                          />
+                        </span>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Action Buttons */}
@@ -655,7 +682,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
           <div className="flex items-center justify-between">
             <div className="text-xs font-mono uppercase tracking-widest text-red-500 print:text-red-700 font-semibold">
               <EditableText
-                value={siteContent?.resumeExecutiveKicker || 'EXECUTIVE DESIGN PROFILE'}
+                value={siteContent?.resumeExecutiveKicker ?? 'EXECUTIVE DESIGN PROFILE'}
                 onChange={(v) => onUpdateSiteContent?.('resumeExecutiveKicker', v)}
                 isOwner={isOwner}
                 label="Executive Kicker"
@@ -678,8 +705,8 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
           <p className="text-sm sm:text-base text-zinc-300 print:text-zinc-800 font-light leading-relaxed text-justify">
             <EditableText
               value={
-                siteContent?.resumeExecutiveText ||
-                profile.leadCopy ||
+                siteContent?.resumeExecutiveText ??
+                profile.leadCopy ??
                 'Professional Game Designer specializing in core gameplay loops, mechanics, player pacing, and level architecture — powered by a lifelong hobby and passion as a Lighting Artist.'
               }
               onChange={(v) => onUpdateSiteContent?.('resumeExecutiveText', v)}
@@ -699,7 +726,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs font-mono uppercase tracking-widest text-red-500 print:text-red-700 font-semibold">
               <EditableText
-                value={siteContent?.resumeSkillsHeading || 'TECHNICAL MATRIX & PROFICIENCIES'}
+                value={siteContent?.resumeSkillsHeading ?? 'TECHNICAL MATRIX & PROFICIENCIES'}
                 onChange={(v) => onUpdateSiteContent?.('resumeSkillsHeading', v)}
                 isOwner={isOwner}
                 label="Technical Matrix Heading"
@@ -781,7 +808,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs font-mono uppercase tracking-widest text-red-500 print:text-red-700 font-semibold">
               <EditableText
-                value={siteContent?.resumeEducationHeading || 'EDUCATION & ACCREDITATIONS'}
+                value={siteContent?.resumeEducationHeading ?? 'EDUCATION & ACCREDITATIONS'}
                 onChange={(v) => onUpdateSiteContent?.('resumeEducationHeading', v)}
                 isOwner={isOwner}
                 label="Education Heading"
@@ -878,7 +905,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
             <div className="flex-1">
               <div className="text-xs font-mono text-red-500 print:text-red-700 uppercase tracking-wider mb-2">
                 <EditableText
-                  value={siteContent?.levelKicker || 'Primary Profession · Game Design'}
+                  value={siteContent?.levelKicker ?? 'Primary Profession · Game Design'}
                   onChange={(v) => onUpdateSiteContent?.('levelKicker', v)}
                   isOwner={isOwner}
                   label="Core Competency Kicker"
@@ -886,7 +913,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
               </div>
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-zinc-100 print:text-zinc-950">
                 <EditableText
-                  value={siteContent?.levelHeadline || 'Core Competency'}
+                  value={siteContent?.levelHeadline ?? 'Core Competency'}
                   onChange={(v) => onUpdateSiteContent?.('levelHeadline', v)}
                   isOwner={isOwner}
                   label="Core Competency Headline"
@@ -896,7 +923,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
               <p className="text-sm text-zinc-400 print:text-zinc-700 mt-2 leading-relaxed text-justify">
                 <EditableText
                   value={
-                    siteContent?.levelDescription ||
+                    siteContent?.levelDescription ??
                     'Great game design balances player agency, mechanical depth, and intuitive guidance. Here is how core loops, encounter spaces, and player feedback systems are architected from paper to engine.'
                   }
                   onChange={(v) => onUpdateSiteContent?.('levelDescription', v)}
@@ -1059,7 +1086,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-80px)] py-12 sm:py-16 bg-[#050505] print:min-h-0 print:py-0 print:bg-white">
+    <div className="relative min-h-[calc(100vh-80px)] py-12 sm:py-16 bg-transparent print:min-h-0 print:py-0 print:bg-white">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 relative z-10 space-y-8 print:px-0 print:space-y-5">
         {visibleOrder.map((blockId, idx) => {
           const content = renderResumeBlock(blockId);

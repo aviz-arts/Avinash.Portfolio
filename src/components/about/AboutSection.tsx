@@ -37,6 +37,7 @@ interface AboutSectionProps {
   onUpdateMilestone?: (id: string, updated: Partial<ResumeMilestone>) => void;
   onCreateMilestone?: (milestone: ResumeMilestone) => void;
   onDeleteMilestone?: (id: string) => void;
+  onReorderMilestones?: (milestones: ResumeMilestone[]) => void;
   customSections?: CustomSection[];
   onUpdateCustomSection?: (id: string, updated: Partial<CustomSection>) => void;
   onDeleteCustomSection?: (id: string) => void;
@@ -55,6 +56,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   onUpdateMilestone,
   onCreateMilestone,
   onDeleteMilestone,
+  onReorderMilestones,
   customSections = [],
   onUpdateCustomSection,
   onDeleteCustomSection,
@@ -169,17 +171,17 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
     commitOrder(moveSectionInOrder(fullOrder, sourceId, targetId, placement));
   });
 
-  const email = siteContent?.contactEmail || profile?.email || 'aviz.arts@gmail.com';
-  const kicker = siteContent?.aboutKicker || 'Profile · Dual Superpower · Design Philosophy';
-  const headline = siteContent?.aboutHeadline || 'Game Designer | Lighting Artist';
+  const email = siteContent?.contactEmail ?? profile?.email ?? 'aviz.arts@gmail.com';
+  const kicker = siteContent?.aboutKicker ?? 'Profile · Dual Superpower · Design Philosophy';
+  const headline = siteContent?.aboutHeadline ?? 'Game Designer | Lighting Artist';
   const lead =
-    siteContent?.aboutLead ||
+    siteContent?.aboutLead ??
     'My profession is Game Design: crafting intuitive gameplay mechanics, systemic loops, combat pacing, and spatial architecture that make games unforgettable to play. My lifelong hobby and creative passion is real-time lighting art. This dual perspective allows me to design levels and mechanics where lighting is not an afterthought, but an active gameplay tool that guides, warns, and rewards the player.';
   const philosophyTitle =
-    siteContent?.philosophyCardTitle || profile?.philosophyTitle || "The Game Designer's Edge";
+    siteContent?.philosophyCardTitle ?? profile?.philosophyTitle ?? "The Game Designer's Edge";
   const philosophyText =
-    siteContent?.philosophyCardText ||
-    profile?.philosophyText ||
+    siteContent?.philosophyCardText ??
+    profile?.philosophyText ??
     'When a Game Designer understands light transport, they do not need arbitrary floating objective arrows or artificial mini-map clutter. Contrast draws the crosshair, warmth signals safe recharge zones, silhouette breaks frame enemy weakpoints, and console frametimes remain protected because gameplay geometry and lighting budgets are planned together.';
 
   const handleUpdate = (key: keyof SiteContent, val: any) => {
@@ -333,7 +335,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         <div className="absolute bottom-4 left-4 right-4 text-xs font-mono">
           <div className="text-zinc-100 font-display font-bold text-base">
             <EditableText
-              value={siteContent?.aboutPortraitName || profile?.name || 'Avinash'}
+              value={siteContent?.aboutPortraitName ?? profile?.name ?? 'Avinash'}
               onChange={(v) => handleUpdate('aboutPortraitName', v)}
               isOwner={isOwner}
               label="Portrait Name"
@@ -342,7 +344,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           </div>
           <div className="text-red-400 text-[11px]">
             <EditableText
-              value={siteContent?.aboutPortraitTitle || profile?.title || 'Game Designer | Lighting Artist'}
+              value={siteContent?.aboutPortraitTitle ?? profile?.title ?? 'Game Designer | Lighting Artist'}
               onChange={(v) => handleUpdate('aboutPortraitTitle', v)}
               isOwner={isOwner}
               label="Portrait Role"
@@ -352,63 +354,88 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         </div>
       </div>
 
-      <div className="p-5 border-t border-zinc-800 space-y-3 bg-zinc-950/40 shrink-0">
-        <div className="grid grid-cols-2 gap-2.5 text-[11px] font-mono text-zinc-400">
-          <div className="p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80">
-            <div className="text-zinc-500 text-[9px] uppercase">
-              <EditableText
-                value={siteContent?.aboutPortraitProfessionLabel || 'Profession'}
-                onChange={(v) => handleUpdate('aboutPortraitProfessionLabel', v)}
-                isOwner={isOwner}
-                label="Profession Label"
-                as="span"
-              />
-            </div>
-            <div className="text-zinc-200 font-semibold mt-0.5">
-              <EditableText
-                value={siteContent?.aboutPortraitProfessionValue || 'Game Designer'}
-                onChange={(v) => handleUpdate('aboutPortraitProfessionValue', v)}
-                isOwner={isOwner}
-                label="Profession Value"
-                as="span"
-              />
-            </div>
+      {(() => {
+        const profLabel = siteContent?.aboutPortraitProfessionLabel ?? 'Profession';
+        const profValue = siteContent?.aboutPortraitProfessionValue ?? 'Game Designer';
+        const passionLabel = siteContent?.aboutPortraitPassionLabel ?? 'Creative Passion';
+        const passionValue = siteContent?.aboutPortraitPassionValue ?? 'Lighting Artist';
+        const summary =
+          siteContent?.aboutPortraitSummary ??
+          'Specialized in core gameplay loops, player psychology, and level architecture, elevated by lighting design to intuitively guide player navigation.';
+        const showProfBox = isOwner || Boolean(profLabel || profValue);
+        const showPassionBox = isOwner || Boolean(passionLabel || passionValue);
+        const showSummary = isOwner || Boolean(summary);
+        if (!showProfBox && !showPassionBox && !showSummary) return null;
+
+        return (
+          <div className="p-5 border-t border-zinc-800 space-y-3 bg-zinc-950/40 shrink-0">
+            {(showProfBox || showPassionBox) && (
+              <div
+                className={`grid gap-2.5 text-[11px] font-mono text-zinc-400 ${
+                  showProfBox && showPassionBox ? 'grid-cols-2' : 'grid-cols-1'
+                }`}
+              >
+                {showProfBox && (
+                  <div className="p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80">
+                    <div className="text-zinc-500 text-[9px] uppercase">
+                      <EditableText
+                        value={profLabel}
+                        onChange={(v) => handleUpdate('aboutPortraitProfessionLabel', v)}
+                        isOwner={isOwner}
+                        label="Profession Label"
+                        as="span"
+                      />
+                    </div>
+                    <div className="text-zinc-200 font-semibold mt-0.5">
+                      <EditableText
+                        value={profValue}
+                        onChange={(v) => handleUpdate('aboutPortraitProfessionValue', v)}
+                        isOwner={isOwner}
+                        label="Profession Value"
+                        as="span"
+                      />
+                    </div>
+                  </div>
+                )}
+                {showPassionBox && (
+                  <div className="p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80">
+                    <div className="text-zinc-500 text-[9px] uppercase">
+                      <EditableText
+                        value={passionLabel}
+                        onChange={(v) => handleUpdate('aboutPortraitPassionLabel', v)}
+                        isOwner={isOwner}
+                        label="Creative Passion Label"
+                        as="span"
+                      />
+                    </div>
+                    <div className="text-red-400 font-semibold mt-0.5">
+                      <EditableText
+                        value={passionValue}
+                        onChange={(v) => handleUpdate('aboutPortraitPassionValue', v)}
+                        isOwner={isOwner}
+                        label="Creative Passion Value"
+                        as="span"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {showSummary && (
+              <p className="text-xs text-zinc-400 leading-relaxed text-justify">
+                <EditableText
+                  value={summary}
+                  onChange={(v) => handleUpdate('aboutPortraitSummary', v)}
+                  isOwner={isOwner}
+                  label="Portrait Summary"
+                  multiline={true}
+                  as="span"
+                />
+              </p>
+            )}
           </div>
-          <div className="p-2.5 rounded-lg bg-zinc-900/60 border border-zinc-800/80">
-            <div className="text-zinc-500 text-[9px] uppercase">
-              <EditableText
-                value={siteContent?.aboutPortraitPassionLabel || 'Creative Passion'}
-                onChange={(v) => handleUpdate('aboutPortraitPassionLabel', v)}
-                isOwner={isOwner}
-                label="Creative Passion Label"
-                as="span"
-              />
-            </div>
-            <div className="text-red-400 font-semibold mt-0.5">
-              <EditableText
-                value={siteContent?.aboutPortraitPassionValue || 'Lighting Artist'}
-                onChange={(v) => handleUpdate('aboutPortraitPassionValue', v)}
-                isOwner={isOwner}
-                label="Creative Passion Value"
-                as="span"
-              />
-            </div>
-          </div>
-        </div>
-        <p className="text-xs text-zinc-400 leading-relaxed text-justify">
-          <EditableText
-            value={
-              siteContent?.aboutPortraitSummary ||
-              'Specialized in core gameplay loops, player psychology, and level architecture, elevated by lighting design to intuitively guide player navigation.'
-            }
-            onChange={(v) => handleUpdate('aboutPortraitSummary', v)}
-            isOwner={isOwner}
-            label="Portrait Summary"
-            multiline={true}
-            as="span"
-          />
-        </p>
-      </div>
+        );
+      })()}
     </div>
   );
 
@@ -459,26 +486,28 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         <div>
           <div className="text-[11px] font-mono text-zinc-500 uppercase tracking-wider">
             <EditableText
-              value={siteContent?.aboutPrimaryContactLabel || 'Primary Contact'}
+              value={siteContent?.aboutPrimaryContactLabel ?? 'Primary Contact'}
               onChange={(v) => handleUpdate('aboutPrimaryContactLabel', v)}
               isOwner={isOwner}
               label="Primary Contact Label"
               as="span"
             />
           </div>
-          <a
-            href={`mailto:${email}`}
-            className="text-xs font-mono text-red-400 hover:text-red-300 transition-colors flex items-center gap-1.5 mt-1"
-          >
-            <Mail className="w-3.5 h-3.5" />
-            <EditableText
-              value={email}
-              onChange={(v) => handleUpdate('contactEmail', v)}
-              isOwner={isOwner}
-              label="Contact Email"
-              as="span"
-            />
-          </a>
+          {(email || isOwner) && (
+            <a
+              href={email ? `mailto:${email}` : undefined}
+              className="text-xs font-mono text-red-400 hover:text-red-300 transition-colors flex items-center gap-1.5 mt-1"
+            >
+              <Mail className="w-3.5 h-3.5 shrink-0" />
+              <EditableText
+                value={email}
+                onChange={(v) => handleUpdate('contactEmail', v)}
+                isOwner={isOwner}
+                label="Contact Email"
+                as="span"
+              />
+            </a>
+          )}
         </div>
 
         <button
@@ -731,6 +760,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           onUpdateMilestone={onUpdateMilestone}
           onCreateMilestone={onCreateMilestone}
           onDeleteMilestone={onDeleteMilestone}
+          onReorderMilestones={onReorderMilestones}
           onRemoveSection={
             isOwner ? () => handleUpdate('aboutShowTimeline', false) : undefined
           }
