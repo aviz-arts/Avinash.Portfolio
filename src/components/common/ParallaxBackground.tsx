@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_PARALLAX_SETTINGS,
   ParallaxSettings,
@@ -118,18 +118,30 @@ function mapGyroToNormalized(
     rawY = -relBeta;
   }
 
-  const maxTiltDeg = 24;
+  const maxTiltDeg = 18;
   return {
     nx: clamp(rawX / maxTiltDeg, -1, 1),
     ny: clamp(rawY / maxTiltDeg, -1, 1),
   };
 }
 
+function getIosRequestPermission():
+  | (() => Promise<'granted' | 'denied'>)
+  | null {
+  if (typeof window === 'undefined' || typeof window.DeviceOrientationEvent === 'undefined') {
+    return null;
+  }
+  const doe = window.DeviceOrientationEvent as unknown as {
+    requestPermission?: () => Promise<'granted' | 'denied'>;
+  };
+  return typeof doe?.requestPermission === 'function' ? doe.requestPermission.bind(doe) : null;
+}
+
 interface ParallaxBackgroundProps {
   settings?: Partial<ParallaxSettings>;
 }
 
-export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings }) => {
+const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }) => {
   const resolved = resolveParallaxSettings(settings);
   const settingsRef = useRef<ParallaxSettings>(resolved);
   settingsRef.current = resolved;
@@ -141,17 +153,23 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
   const spotlightLayerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  const [needsGyroPrompt, setNeedsGyroPrompt] = useState(false);
+  const requestGyroRef = useRef<(() => void) | null>(null);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isTouchDevice =
+    const isCoarsePointer =
       window.matchMedia('(hover: none) and (pointer: coarse)').matches ||
       (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && window.innerWidth < 1280);
+    const hasOrientationApi = typeof window.DeviceOrientationEvent !== 'undefined';
+    const iosRequestPermission = getIosRequestPermission();
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let isCompactViewport = width < 1024 || isTouchDevice;
+    let isCompactViewport = width < 1024 || isCoarsePointer;
+    let lastInputMode: 'pointer' | 'gyro' = isCoarsePointer ? 'gyro' : 'pointer';
 
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { alpha: true }) || null;
@@ -159,9 +177,9 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
     const resizeCanvas = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      isCompactViewport = width < 1024 || isTouchDevice;
-      // Cap canvas DPR to 1 on mobile/tablet (huge GPU/fill-rate win, soft motes look identical)
-      const dpr = isCompactViewport ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+      isCompactViewport = width < 1024 || isCoarsePointer;
+      // Cap canvas DPR to 1 on all devices — soft ambient dust motes look identical with >2x less fill-rate
+      const dpr = 1;
       if (canvas) {
         canvas.width = Math.max(1, Math.floor(width * dpr));
         canvas.height = Math.max(1, Math.floor(height * dpr));
@@ -176,8 +194,8 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
     resizeCanvas();
 
     const getEffectiveMoteCount = (cfg: ParallaxSettings) => {
-      if (width < 768) return Math.min(24, Math.round(cfg.motesCount * 0.42));
-      if (width < 1024 || isTouchDevice) return Math.min(36, Math.round(cfg.motesCount * 0.6));
+      if (width < 768) return Math.min(26, Math.round(cfg.motesCount * 0.45));
+      if (width < 1024 || isCoarsePointer) return Math.min(38, Math.round(cfg.motesCount * 0.65));
       return cfg.motesCount;
     };
 
@@ -200,10 +218,11 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
       scrollY: window.scrollY || 0,
     };
 
-    const gyroBaseline: { beta: number; gamma: number; initialized: boolean } = {
+    const gyroBaseline: { beta: number; gamma: number; initialized: boolean; samples: number } = {
       beta: 45,
       gamma: 0,
       initialized: false,
+      samples: 0,
     };
     let screenAngle =
       (window.screen?.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation) ||
@@ -214,66 +233,101 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
         (window.screen?.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation) ||
         0;
       gyroBaseline.initialized = false;
+      gyroBaseline.samples = 0;
     };
 
-    const onDeviceOrientation = (e: DeviceOrientationEvent) => {
-      if (prefersReducedMotion || !isTouchDevice) return;
-      if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return;
+    let primaryGyroReceived = false;
+    const handleOrientationReading = (beta: number, gamma: number) => {
+      if (prefersReducedMotion) return;
+      lastInputMode = 'gyro';
 
       if (!gyroBaseline.initialized) {
-        gyroBaseline.beta = e.beta;
-        gyroBaseline.gamma = e.gamma;
+        gyroBaseline.samples += 1;
+        // Skip the very first potentially noisy reading, then lock onto the natural holding angle
+        if (gyroBaseline.samples < 2) {
+          gyroBaseline.beta = beta;
+          gyroBaseline.gamma = gamma;
+          return;
+        }
+        gyroBaseline.beta = (gyroBaseline.beta + beta) * 0.5;
+        gyroBaseline.gamma = (gyroBaseline.gamma + gamma) * 0.5;
         gyroBaseline.initialized = true;
       } else {
-        // Very gentle drift adaptation so changing hand posture naturally recenters parallax
-        gyroBaseline.beta += (e.beta - gyroBaseline.beta) * 0.008;
-        gyroBaseline.gamma += (e.gamma - gyroBaseline.gamma) * 0.008;
+        // Only apply ultra-gentle drift when near neutral (< 6 deg) so tilting stays visibly displaced
+        const dBeta = beta - gyroBaseline.beta;
+        const dGamma = gamma - gyroBaseline.gamma;
+        if (Math.abs(dBeta) < 6 && Math.abs(dGamma) < 6) {
+          gyroBaseline.beta += dBeta * 0.0015;
+          gyroBaseline.gamma += dGamma * 0.0015;
+        }
       }
 
-      const mapped = mapGyroToNormalized(e.beta, e.gamma, screenAngle, gyroBaseline);
+      const mapped = mapGyroToNormalized(beta, gamma, screenAngle, gyroBaseline);
       target.nx = mapped.nx;
       target.ny = mapped.ny;
     };
 
+    const onDeviceOrientation = (e: DeviceOrientationEvent) => {
+      if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return;
+      primaryGyroReceived = true;
+      handleOrientationReading(e.beta, e.gamma);
+    };
+
+    const onDeviceOrientationAbsolute = (e: Event) => {
+      if (primaryGyroReceived) return;
+      const oe = e as DeviceOrientationEvent;
+      if (typeof oe.beta !== 'number' || typeof oe.gamma !== 'number') return;
+      handleOrientationReading(oe.beta, oe.gamma);
+    };
+
     let gyroAttached = false;
     const attachGyroListener = () => {
-      if (gyroAttached || !isTouchDevice || prefersReducedMotion) return;
-      if (typeof window.DeviceOrientationEvent === 'undefined') return;
+      if (gyroAttached || !hasOrientationApi || prefersReducedMotion) return;
       gyroAttached = true;
+      setNeedsGyroPrompt(false);
       window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+      window.addEventListener('deviceorientationabsolute', onDeviceOrientationAbsolute, {
+        passive: true,
+      });
     };
 
-    let gyroPermissionRequested = false;
+    let permissionResolved = false;
+    let requestInFlight = false;
     const removeIosPermissionListeners = () => {
-      window.removeEventListener('touchend', requestIosGyroOnFirstGesture);
-      window.removeEventListener('click', requestIosGyroOnFirstGesture);
+      window.removeEventListener('click', requestIosGyroOnTap);
     };
 
-    const requestIosGyroOnFirstGesture = () => {
-      if (gyroPermissionRequested || !isTouchDevice || prefersReducedMotion) return;
-      gyroPermissionRequested = true;
-      removeIosPermissionListeners();
-      const doe = window.DeviceOrientationEvent as unknown as {
-        requestPermission?: () => Promise<'granted' | 'denied'>;
-      };
-      if (typeof doe?.requestPermission === 'function') {
-        doe
-          .requestPermission()
-          .then((res) => {
-            if (res === 'granted') {
-              attachGyroListener();
-            }
-          })
-          .catch(() => {
-            // Permission dismissed or unavailable — gracefully keep scroll parallax only
-          });
-      } else {
-        attachGyroListener();
+    const requestIosGyroOnTap = () => {
+      if (permissionResolved || requestInFlight || prefersReducedMotion || !iosRequestPermission) {
+        return;
       }
+      requestInFlight = true;
+      iosRequestPermission()
+        .then((res) => {
+          requestInFlight = false;
+          if (res === 'granted') {
+            permissionResolved = true;
+            removeIosPermissionListeners();
+            attachGyroListener();
+          } else if (res === 'denied') {
+            permissionResolved = true;
+            removeIosPermissionListeners();
+            setNeedsGyroPrompt(false);
+          }
+        })
+        .catch(() => {
+          // Safari rejects if invoked outside a strict activation gesture — allow retry on explicit button tap
+          requestInFlight = false;
+        });
+    };
+
+    requestGyroRef.current = () => {
+      requestIosGyroOnTap();
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (isTouchDevice || prefersReducedMotion) return;
+      if (prefersReducedMotion || e.pointerType !== 'mouse') return;
+      lastInputMode = 'pointer';
       target.px = e.clientX;
       target.py = e.clientY;
       target.nx = (e.clientX / Math.max(width, 1)) * 2 - 1;
@@ -281,7 +335,7 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
     };
 
     const onPointerLeave = () => {
-      if (isTouchDevice) return;
+      if (lastInputMode !== 'pointer') return;
       target.nx = 0;
       target.ny = 0;
     };
@@ -292,22 +346,17 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
 
     window.addEventListener('resize', resizeCanvas, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('mouseleave', onPointerLeave);
 
-    if (isTouchDevice) {
+    if (hasOrientationApi && !prefersReducedMotion) {
       window.addEventListener('orientationchange', onOrientationChange, { passive: true });
-      const doe = window.DeviceOrientationEvent as unknown as {
-        requestPermission?: () => Promise<'granted' | 'denied'>;
-      };
-      if (typeof doe?.requestPermission === 'function') {
-        // iOS 13+ requires a user activation gesture (touchend/click) before calling requestPermission
-        window.addEventListener('touchend', requestIosGyroOnFirstGesture, { passive: true });
-        window.addEventListener('click', requestIosGyroOnFirstGesture, { passive: true });
+      if (iosRequestPermission) {
+        setNeedsGyroPrompt(true);
+        window.addEventListener('click', requestIosGyroOnTap, { passive: true });
       } else {
         attachGyroListener();
       }
-    } else {
-      window.addEventListener('pointermove', onPointerMove, { passive: true });
-      document.addEventListener('mouseleave', onPointerLeave);
     }
 
     let rafId = 0;
@@ -315,46 +364,54 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
     let lastFrameTs = 0;
     let isPageHidden = document.hidden;
 
+    let lastTransformsKey = '';
     const applyTransforms = (cfg: ParallaxSettings) => {
-      const pStr = cfg.enabled ? cfg.pointerStrength : 0;
+      const gyroBoost = lastInputMode === 'gyro' ? 1.45 : 1;
+      const pStr = cfg.enabled ? cfg.pointerStrength * gyroBoost : 0;
       const sStr = cfg.enabled ? cfg.scrollStrength : 0;
       const scrollNorm = Math.min(current.scrollY, 2400) * sStr;
 
+      const gx = (current.nx * -22 * pStr).toFixed(1);
+      const gy = (current.ny * -18 * pStr - ((scrollNorm * 0.08) % 64)).toFixed(1);
+      const kx = (current.nx * -42 * pStr).toFixed(1);
+      const ky = (current.ny * -32 * pStr - scrollNorm * 0.14).toFixed(1);
+      const rx = (current.nx * 48 * pStr).toFixed(1);
+      const ry = (current.ny * 36 * pStr - scrollNorm * 0.09).toFixed(1);
+      const sx = (current.nx * -28 * pStr).toFixed(1);
+      const sy = (current.ny * -16 * pStr - scrollNorm * 0.11).toFixed(1);
+      const rot = (-18 + current.nx * 3.2 * pStr).toFixed(1);
+      const px = (current.px - 280).toFixed(0);
+      const py = (current.py - 280).toFixed(0);
+      const nextKey = `${gx},${gy},${kx},${ky},${rx},${ry},${sx},${sy},${rot},${px},${py},${cfg.gridOpacity},${cfg.glowIntensity},${cfg.enabled},${cfg.spotlightEnabled},${lastInputMode}`;
+      if (nextKey === lastTransformsKey) return;
+      lastTransformsKey = nextKey;
+
       if (gridLayerRef.current) {
-        const gx = current.nx * -16 * pStr;
-        const gy = current.ny * -14 * pStr - ((scrollNorm * 0.08) % 64);
-        gridLayerRef.current.style.transform = `translate3d(${gx.toFixed(2)}px, ${gy.toFixed(2)}px, 0)`;
+        gridLayerRef.current.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
         gridLayerRef.current.style.opacity = cfg.gridOpacity.toFixed(3);
       }
 
       if (keyGlowLayerRef.current) {
-        const kx = current.nx * -34 * pStr;
-        const ky = current.ny * -24 * pStr - scrollNorm * 0.14;
-        keyGlowLayerRef.current.style.transform = `translate3d(${kx.toFixed(2)}px, ${ky.toFixed(2)}px, 0)`;
+        keyGlowLayerRef.current.style.transform = `translate3d(${kx}px, ${ky}px, 0)`;
         keyGlowLayerRef.current.style.opacity = clamp(cfg.glowIntensity, 0, 2).toFixed(3);
       }
 
       if (rimGlowLayerRef.current) {
-        const rx = current.nx * 40 * pStr;
-        const ry = current.ny * 28 * pStr - scrollNorm * 0.09;
-        rimGlowLayerRef.current.style.transform = `translate3d(${rx.toFixed(2)}px, ${ry.toFixed(2)}px, 0)`;
+        rimGlowLayerRef.current.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
         rimGlowLayerRef.current.style.opacity = clamp(cfg.glowIntensity, 0, 2).toFixed(3);
       }
 
       if (shaftLayerRef.current) {
-        const sx = current.nx * -22 * pStr;
-        const sy = current.ny * -12 * pStr - scrollNorm * 0.11;
-        const rot = -18 + current.nx * 2.2 * pStr;
-        shaftLayerRef.current.style.transform = `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
-        shaftLayerRef.current.style.opacity = clamp(0.35 * cfg.glowIntensity, 0, 1).toFixed(3);
+        shaftLayerRef.current.style.transform = `translate3d(${sx}px, ${sy}px, 0) rotate(${rot}deg)`;
+        shaftLayerRef.current.style.opacity = clamp(0.42 * cfg.glowIntensity, 0, 1).toFixed(3);
       }
 
-      if (spotlightLayerRef.current && !isTouchDevice) {
-        spotlightLayerRef.current.style.transform = `translate3d(${(
-          current.px - 280
-        ).toFixed(1)}px, ${(current.py - 280).toFixed(1)}px, 0)`;
+      if (spotlightLayerRef.current && lastInputMode === 'pointer') {
+        spotlightLayerRef.current.style.transform = `translate3d(${px}px, ${py}px, 0)`;
         spotlightLayerRef.current.style.opacity =
           cfg.enabled && cfg.spotlightEnabled ? clamp(cfg.glowIntensity, 0, 1.5).toFixed(3) : '0';
+      } else if (spotlightLayerRef.current) {
+        spotlightLayerRef.current.style.opacity = '0';
       }
     };
 
@@ -370,7 +427,8 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
         motes = createDustMotes(activeMoteCount, width, height);
       }
 
-      const pStr = cfg.enabled ? cfg.pointerStrength : 0;
+      const gyroBoost = lastInputMode === 'gyro' ? 1.45 : 1;
+      const pStr = cfg.enabled ? cfg.pointerStrength * gyroBoost : 0;
       const sStr = cfg.enabled ? cfg.scrollStrength : 0;
 
       for (const m of motes) {
@@ -436,7 +494,7 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
         const lerp = clamp(cfg.smoothing * dtScale, 0.02, 0.35);
         current.nx += (target.nx - current.nx) * lerp;
         current.ny += (target.ny - current.ny) * lerp;
-        if (!isTouchDevice) {
+        if (lastInputMode === 'pointer') {
           const pLerp = clamp(lerp * 1.25, 0.03, 0.38);
           current.px += (target.px - current.px) * pLerp;
           current.py += (target.py - current.py) * pLerp;
@@ -474,107 +532,134 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({ settings
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('mouseleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      if (isTouchDevice) {
-        window.removeEventListener('orientationchange', onOrientationChange);
-        removeIosPermissionListeners();
-        if (gyroAttached) {
-          window.removeEventListener('deviceorientation', onDeviceOrientation);
-        }
-      } else {
-        window.removeEventListener('pointermove', onPointerMove);
-        document.removeEventListener('mouseleave', onPointerLeave);
+      window.removeEventListener('orientationchange', onOrientationChange);
+      removeIosPermissionListeners();
+      if (gyroAttached) {
+        window.removeEventListener('deviceorientation', onDeviceOrientation);
+        window.removeEventListener('deviceorientationabsolute', onDeviceOrientationAbsolute);
       }
+      requestGyroRef.current = null;
     };
   }, []);
 
   return (
-    <div
-      aria-hidden="true"
-      className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#050505] print:hidden"
-    >
-      {/* Plane 1: Static Radial Mask Wrapper + GPU-Translated Architectural Grid */}
+    <>
       <div
-        className="absolute inset-0 pointer-events-none overflow-hidden"
-        style={{
-          maskImage:
-            'radial-gradient(ellipse 80% 70% at 50% 40%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 58%, transparent 100%)',
-          WebkitMaskImage:
-            'radial-gradient(ellipse 80% 70% at 50% 40%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.35) 58%, transparent 100%)',
-        }}
+        aria-hidden="true"
+        className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#050505] print:hidden"
       >
+        {/* Plane 1: Static Radial Mask Wrapper + GPU-Translated Architectural Grid */}
         <div
-          ref={gridLayerRef}
-          className="absolute -inset-20"
+          className="absolute inset-0 pointer-events-none overflow-hidden"
+          style={{
+            maskImage:
+              'radial-gradient(ellipse 84% 74% at 50% 42%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.4) 60%, transparent 100%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 84% 74% at 50% 42%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.4) 60%, transparent 100%)',
+          }}
+        >
+          <div
+            ref={gridLayerRef}
+            className="absolute -inset-24"
+            style={{
+              willChange: 'transform',
+              opacity: resolved.gridOpacity,
+              backgroundImage:
+                'linear-gradient(to right, rgba(255,255,255,0.085) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.085) 1px, transparent 1px)',
+              backgroundSize: '64px 64px',
+            }}
+          />
+        </div>
+
+        {/* Plane 2: Diagonal Volumetric Light Shaft (pure soft gradient, zero blur pass) */}
+        <div
+          ref={shaftLayerRef}
+          className="absolute -top-40 left-1/2 -ml-[260px] md:-ml-[420px] w-[520px] md:w-[840px] h-[140vh]"
           style={{
             willChange: 'transform',
-            opacity: resolved.gridOpacity,
-            backgroundImage:
-              'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
-            backgroundSize: '64px 64px',
+            opacity: 0.42 * resolved.glowIntensity,
+            background:
+              'radial-gradient(ellipse 46% 62% at 50% 34%, rgba(239,68,68,0.20) 0%, rgba(239,68,68,0.08) 40%, rgba(255,255,255,0.02) 64%, transparent 82%)',
+          }}
+        />
+
+        {/* Plane 3: Primary Crimson Key-Light Bloom (pure radial gradient, zero blur pass) */}
+        <div
+          ref={keyGlowLayerRef}
+          className="absolute -top-24 -left-12 md:-top-32 md:left-[8%] w-[440px] h-[380px] md:w-[780px] md:h-[600px] rounded-full"
+          style={{
+            willChange: 'transform',
+            opacity: resolved.glowIntensity,
+            background:
+              'radial-gradient(circle, rgba(220,38,38,0.22) 0%, rgba(220,38,38,0.09) 34%, rgba(153,27,27,0.03) 56%, transparent 74%)',
+          }}
+        />
+
+        {/* Plane 4: Opposing Cool Rim-Light Bloom (pure radial gradient, zero blur pass) */}
+        <div
+          ref={rimGlowLayerRef}
+          className="absolute bottom-[-8%] -right-12 md:bottom-[-12%] md:right-[2%] w-[460px] h-[400px] md:w-[820px] md:h-[660px] rounded-full"
+          style={{
+            willChange: 'transform',
+            opacity: resolved.glowIntensity,
+            background:
+              'radial-gradient(circle, rgba(161,161,170,0.16) 0%, rgba(239,68,68,0.07) 36%, rgba(63,63,70,0.025) 56%, transparent 74%)',
+          }}
+        />
+
+        {/* Plane 5: Interactive Pointer Spotlight Wash (desktop mouse only) */}
+        <div
+          ref={spotlightLayerRef}
+          className="hidden lg:block absolute top-0 left-0 w-[560px] h-[560px] rounded-full"
+          style={{
+            willChange: 'transform',
+            opacity: resolved.enabled && resolved.spotlightEnabled ? resolved.glowIntensity : 0,
+            background:
+              'radial-gradient(circle, rgba(239,68,68,0.095) 0%, rgba(255,255,255,0.025) 38%, transparent 68%)',
+          }}
+        />
+
+        {/* Plane 6: Multi-Depth Drifting Volumetric Dust Motes Canvas */}
+        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-95" />
+
+        {/* Subtle Vignette Framing */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0,0,0,0.52) 100%)',
           }}
         />
       </div>
 
-      {/* Plane 2: Diagonal Volumetric Light Shaft (pure soft gradient, zero blur pass) */}
-      <div
-        ref={shaftLayerRef}
-        className="absolute -top-40 left-1/2 -ml-[420px] w-[840px] h-[140vh]"
-        style={{
-          willChange: 'transform',
-          opacity: 0.35 * resolved.glowIntensity,
-          background:
-            'radial-gradient(ellipse 46% 62% at 50% 34%, rgba(239,68,68,0.16) 0%, rgba(239,68,68,0.06) 40%, rgba(255,255,255,0.015) 64%, transparent 82%)',
-        }}
-      />
-
-      {/* Plane 3: Primary Crimson Key-Light Bloom (pure radial gradient, zero blur pass) */}
-      <div
-        ref={keyGlowLayerRef}
-        className="absolute -top-32 left-[8%] w-[780px] h-[600px] rounded-full"
-        style={{
-          willChange: 'transform',
-          opacity: resolved.glowIntensity,
-          background:
-            'radial-gradient(circle, rgba(220,38,38,0.16) 0%, rgba(220,38,38,0.07) 34%, rgba(153,27,27,0.025) 56%, transparent 74%)',
-        }}
-      />
-
-      {/* Plane 4: Opposing Cool Rim-Light Bloom (pure radial gradient, zero blur pass) */}
-      <div
-        ref={rimGlowLayerRef}
-        className="absolute bottom-[-12%] right-[2%] w-[820px] h-[660px] rounded-full"
-        style={{
-          willChange: 'transform',
-          opacity: resolved.glowIntensity,
-          background:
-            'radial-gradient(circle, rgba(161,161,170,0.12) 0%, rgba(239,68,68,0.05) 36%, rgba(63,63,70,0.02) 56%, transparent 74%)',
-        }}
-      />
-
-      {/* Plane 5: Interactive Pointer Spotlight Wash (desktop mouse only) */}
-      <div
-        ref={spotlightLayerRef}
-        className="hidden lg:block absolute top-0 left-0 w-[560px] h-[560px] rounded-full"
-        style={{
-          willChange: 'transform',
-          opacity: resolved.enabled && resolved.spotlightEnabled ? resolved.glowIntensity : 0,
-          background:
-            'radial-gradient(circle, rgba(239,68,68,0.095) 0%, rgba(255,255,255,0.025) 38%, transparent 68%)',
-        }}
-      />
-
-      {/* Plane 6: Multi-Depth Drifting Volumetric Dust Motes Canvas */}
-      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-95" />
-
-      {/* Subtle Vignette Framing */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0,0,0,0.52) 100%)',
-        }}
-      />
-    </div>
+      {/* Explicit one-tap activation pill shown strictly on iOS 13+ Safari until motion permission is resolved */}
+      {needsGyroPrompt && resolved.enabled && (
+        <div className="fixed bottom-4 left-4 z-40 flex items-center gap-1.5 print:hidden">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              requestGyroRef.current?.();
+            }}
+            className="px-3 py-1.5 rounded-full bg-zinc-950/95 border border-red-500/45 text-[11px] font-mono text-zinc-200 hover:text-white shadow-lg cursor-pointer"
+          >
+            Enable Tilt Parallax
+          </button>
+          <button
+            type="button"
+            onClick={() => setNeedsGyroPrompt(false)}
+            aria-label="Dismiss tilt prompt"
+            className="w-6 h-6 rounded-full bg-zinc-950/95 border border-zinc-800 text-[11px] font-mono text-zinc-500 hover:text-zinc-200 flex items-center justify-center cursor-pointer"
+          >
+            ×
+          </button>
+        </div>
+      )}
+    </>
   );
 };
+
+export const ParallaxBackground = React.memo(ParallaxBackgroundInner);

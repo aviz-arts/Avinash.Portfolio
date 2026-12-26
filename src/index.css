@@ -15,8 +15,7 @@
 
 /* Hide visible scrollbars globally while preserving full scrolling */
 html,
-body,
-* {
+body {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -35,12 +34,10 @@ canvas {
 }
 
 html {
-  scroll-behavior: smooth;
   font-size: clamp(14.5px, 13.5px + 0.22vw, 18.5px);
 }
 
 body {
-  scroll-behavior: smooth;
   overflow-x: clip;
   background-color: #050505;
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ShieldCheck,
   Plus,
@@ -23,6 +23,29 @@ import {
 } from 'lucide-react';
 import type { GitHubSyncState } from './GitHubSyncModal';
 import { formatTrustedRemaining } from '../../utils/portfolioStorage';
+
+const TrustedCountdownBadge: React.FC<{ expiresAt: number }> = ({ expiresAt }) => {
+  const [remainingMs, setRemainingMs] = useState(() => Math.max(0, expiresAt - Date.now()));
+
+  useEffect(() => {
+    const update = () => setRemainingMs(Math.max(0, expiresAt - Date.now()));
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [expiresAt]);
+
+  if (remainingMs <= 0) return null;
+
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-950/55 border border-red-800/60 text-red-300 text-[10px] font-mono tabular-nums"
+      title="Trusted device Quick Unlock window (strictly capped at 10 minutes max)"
+    >
+      <Clock className="w-3 h-3 text-red-400 shrink-0" />
+      <span>Trusted: {formatTrustedRemaining(remainingMs)}</span>
+    </span>
+  );
+};
 
 interface OwnerBarProps {
   onAddNewProject: () => void;
@@ -49,6 +72,7 @@ interface OwnerBarProps {
   onOpenGitHubSync?: () => void;
   isTrustedDevice?: boolean;
   trustedRemainingMs?: number;
+  trustedExpiresAt?: number | null;
   ownerEmail?: string;
   onOpenParallaxEditor?: () => void;
 }
@@ -78,6 +102,7 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
   onOpenGitHubSync,
   isTrustedDevice = false,
   trustedRemainingMs = 0,
+  trustedExpiresAt = null,
   ownerEmail = 'aviz.arts@gmail.com',
   onOpenParallaxEditor,
 }) => {
@@ -147,14 +172,19 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
             </button>
           )}
 
-          {isTrustedDevice && trustedRemainingMs > 0 && (
-            <span
-              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-950/55 border border-red-800/60 text-red-300 text-[10px] font-mono tabular-nums"
-              title="Trusted device Quick Unlock window (strictly capped at 10 minutes max)"
-            >
-              <Clock className="w-3 h-3 text-red-400 shrink-0" />
-              <span>Trusted: {formatTrustedRemaining(trustedRemainingMs)}</span>
-            </span>
+          {isTrustedDevice && trustedExpiresAt ? (
+            <TrustedCountdownBadge expiresAt={trustedExpiresAt} />
+          ) : (
+            isTrustedDevice &&
+            trustedRemainingMs > 0 && (
+              <span
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-950/55 border border-red-800/60 text-red-300 text-[10px] font-mono tabular-nums"
+                title="Trusted device Quick Unlock window (strictly capped at 10 minutes max)"
+              >
+                <Clock className="w-3 h-3 text-red-400 shrink-0" />
+                <span>Trusted: {formatTrustedRemaining(trustedRemainingMs)}</span>
+              </span>
+            )
           )}
 
           {isPreviewMode && (

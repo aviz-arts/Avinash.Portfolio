@@ -32,7 +32,7 @@ interface CareerTimelineProps {
 const formatChapterLabel = (index: number) =>
   `CHAPTER ${String(index + 1).padStart(2, '0')}`;
 
-export const CareerTimeline: React.FC<CareerTimelineProps> = ({
+const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
   milestones,
   isOwner = false,
   siteContent,
@@ -55,6 +55,14 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
   const beamFillRef = useRef<HTMLDivElement>(null);
   const beamTipRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const activeIdRef = useRef<string | null>(milestones[0]?.id ?? null);
+  const geometryCacheRef = useRef<{
+    height: number;
+    centers: Array<{ id: string; center: number }>;
+  }>({ height: 1, centers: [] });
+  const lastBeamProgressRef = useRef<number>(-1);
+
+  activeIdRef.current = activeMilestoneId;
 
   useEffect(() => {
     if (milestones.length === 0) {
@@ -64,58 +72,104 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
     }
   }, [milestones, activeMilestoneId]);
 
-  // 60fps scroll-linked emissive beam + active chapter atmospheric focus
+  // Measure spine height & row centers once on mount/resize/layout change (zero per-row layout reads during scroll)
+  const measureTimelineGeometry = useCallback(() => {
+    const container = spineContainerRef.current;
+    if (!container) return;
+    const height = Math.max(container.offsetHeight, 1);
+    const centers: Array<{ id: string; center: number }> = [];
+    for (const m of milestones) {
+      const el = rowRefs.current[m.id];
+      if (!el) continue;
+      centers.push({
+        id: m.id,
+        center: el.offsetTop + el.offsetHeight * 0.5,
+      });
+    }
+    geometryCacheRef.current = { height, centers };
+    lastBeamProgressRef.current = -1;
+  }, [milestones]);
+
+  // GPU-composited scroll-linked beam (scaleY) + beacon (translate3d) with zero layout thrash
   const updateScrollProgress = useCallback(() => {
     const container = spineContainerRef.current;
     const beam = beamFillRef.current;
     const tip = beamTipRef.current;
     if (!container || !beam || !tip) return;
 
-    const rect = container.getBoundingClientRect();
+    const { height, centers } = geometryCacheRef.current;
+    const safeHeight = Math.max(height, 1);
+    const rectTop = container.getBoundingClientRect().top;
     const vh = window.innerHeight || 800;
     const focalY = vh * 0.56;
-    const rawProgress = (focalY - rect.top) / Math.max(rect.height, 1);
-    const clamped = Math.max(0, Math.min(1, rawProgress));
-    const pct = `${(clamped * 100).toFixed(2)}%`;
+    const localFocalY = focalY - rectTop;
+    const clamped = Math.max(0, Math.min(1, localFocalY / safeHeight));
 
-    beam.style.height = pct;
-    tip.style.top = pct;
+    if (Math.abs(clamped - lastBeamProgressRef.current) > 0.0008) {
+      lastBeamProgressRef.current = clamped;
+      beam.style.transform = `translate3d(-50%, 0, 0) scaleY(${clamped.toFixed(4)})`;
+      tip.style.transform = `translate3d(-50%, ${(clamped * safeHeight).toFixed(1)}px, 0)`;
+    }
 
-    // Pick closest milestone to the viewport focal line for backdrop cross-fade
-    let closestId: string | null = null;
-    let closestDist = Infinity;
-    for (const m of milestones) {
-      const el = rowRefs.current[m.id];
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      const center = r.top + r.height * 0.5;
-      const dist = Math.abs(center - focalY);
-      if (dist < closestDist) {
-        closestDist = dist;
-        closestId = m.id;
+    // Pure arithmetic lookup using cached row offsets
+    if (centers.length > 0) {
+      let closestId = centers[0].id;
+      let closestDist = Infinity;
+      for (let i = 0; i < centers.length; i++) {
+        const dist = Math.abs(centers[i].center - localFocalY);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closestId = centers[i].id;
+        }
+      }
+      if (closestId !== activeIdRef.current) {
+        activeIdRef.current = closestId;
+        setActiveMilestoneId(closestId);
       }
     }
-    if (closestId) {
-      setActiveMilestoneId((prev) => (prev === closestId ? prev : closestId));
-    }
-  }, [milestones]);
+  }, []);
 
   useEffect(() => {
     if (milestones.length === 0) return;
     let rafId = 0;
-    const onScroll = () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(updateScrollProgress);
+
+    // Never cancel pending rAF during continuous scroll (prevents frame starvation/stutter)
+    const scheduleUpdate = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        updateScrollProgress();
+      });
     };
+
+    const handleResize = () => {
+      measureTimelineGeometry();
+      scheduleUpdate();
+    };
+
+    measureTimelineGeometry();
     updateScrollProgress();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    const container = spineContainerRef.current;
+    let resizeObserver: ResizeObserver | null = null;
+    if (container && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        measureTimelineGeometry();
+        scheduleUpdate();
+      });
+      resizeObserver.observe(container);
+    }
+
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
     };
-  }, [milestones.length, updateScrollProgress]);
+  }, [milestones.length, measureTimelineGeometry, updateScrollProgress]);
 
   const handleAddNewMilestone = () => {
     const newId = `milestone-${Date.now()}`;
@@ -216,13 +270,13 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
       id="career-timeline"
       className="relative rounded-3xl border border-zinc-800/80 bg-[#050507] px-4 sm:px-8 lg:px-10 xl:px-12 py-10 sm:py-14 space-y-10 scroll-mt-20 print:border-zinc-300 print:bg-white print:p-4"
     >
-      {/* Cross-fading Atmospheric Chapter Backdrop (lightweight on mobile, full blur cross-fade on desktop) */}
+      {/* Viewport-bounded Atmospheric Chapter Backdrop (lightweight gradient everywhere, soft single-viewport image wash on desktop) */}
       {activeBackdropPhoto && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] print:hidden"
         >
-          <div className="hidden lg:block absolute inset-0">
+          <div className="hidden lg:block sticky top-0 h-[100dvh] max-h-full overflow-hidden">
             {milestones.map((m) =>
               m.photoUrl ? (
                 <img
@@ -231,15 +285,15 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className={`absolute inset-0 w-full h-full object-cover scale-110 blur-2xl transition-opacity duration-700 ${
-                    m.id === activeMilestoneId ? 'opacity-[0.16]' : 'opacity-0'
+                  className={`absolute inset-0 w-full h-full object-cover scale-[1.03] blur-md will-change-[opacity] transition-opacity duration-500 ${
+                    m.id === activeMilestoneId ? 'opacity-[0.14]' : 'opacity-0'
                   }`}
                 />
               ) : null
             )}
           </div>
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(153,27,27,0.22),transparent_62%)]" />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#050507]/85 via-[#050507]/58 to-[#050507]/92" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(153,27,27,0.20),transparent_62%)]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#050507]/84 via-[#050507]/62 to-[#050507]/92" />
         </div>
       )}
 
@@ -412,9 +466,9 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                       <span className="uppercase">{formatChapterLabel(idx)}</span>
                     )}
                     <span
-                      className={`rounded-full transition-all ${
+                      className={`rounded-full transition-colors duration-200 ${
                         isSelected
-                          ? 'w-3 h-3 shadow-[0_0_12px_rgba(220,38,38,0.85)] ring-1 ring-red-400/50'
+                          ? 'w-3 h-3 shadow-[0_0_10px_rgba(220,38,38,0.85)] ring-1 ring-red-400/50'
                           : 'w-2 h-2 bg-zinc-600/80'
                       }`}
                       style={
@@ -494,20 +548,27 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
             className="absolute left-[12px] sm:left-[16px] lg:left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-zinc-700/60 print:hidden"
           />
 
-          {/* Scroll-Linked Emissive Crimson Spine Beam */}
+          {/* Scroll-Linked Emissive Crimson Spine Beam (GPU scaleY only — zero layout/paint on scroll) */}
           <div
             ref={beamFillRef}
             aria-hidden="true"
-            style={{ height: '0%' }}
-            className="absolute left-[12px] sm:left-[16px] lg:left-1/2 -translate-x-1/2 top-0 w-[2px] bg-gradient-to-b from-red-900 via-red-600 to-red-500 shadow-[0_0_12px_rgba(220,38,38,0.75)] rounded-full transition-[height] duration-150 ease-out print:hidden"
+            style={{
+              transform: 'translate3d(-50%, 0, 0) scaleY(0)',
+              transformOrigin: 'top center',
+              willChange: 'transform',
+            }}
+            className="absolute left-[12px] sm:left-[16px] lg:left-1/2 top-0 bottom-0 w-[2px] bg-gradient-to-b from-red-900 via-red-600 to-red-500 shadow-[0_0_10px_rgba(220,38,38,0.7)] rounded-full pointer-events-none print:hidden"
           />
 
-          {/* Leading Crimson Beacon Tip */}
+          {/* Leading Crimson Beacon Tip (GPU translate3d only — zero layout/paint on scroll) */}
           <div
             ref={beamTipRef}
             aria-hidden="true"
-            style={{ top: '0%' }}
-            className="absolute left-[12px] sm:left-[16px] lg:left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_3px_rgba(239,68,68,0.85),0_0_20px_6px_rgba(153,27,27,0.5)] pointer-events-none z-20 transition-[top] duration-150 ease-out print:hidden"
+            style={{
+              transform: 'translate3d(-50%, 0, 0)',
+              willChange: 'transform',
+            }}
+            className="absolute left-[12px] sm:left-[16px] lg:left-1/2 top-0 -mt-[5px] w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_2px_rgba(239,68,68,0.85)] pointer-events-none z-20 print:hidden"
           />
 
           {milestones.map((milestone, index) => {
@@ -531,7 +592,7 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                       caption: milestone.photoCaption || `${chapterLabel} · ${milestone.role}`,
                     });
                   }}
-                  className={`relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-zinc-950 border transition-all duration-500 cursor-zoom-in group/photo shadow-2xl ${
+                  className={`relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-zinc-950 border transition-colors duration-300 cursor-zoom-in group/photo shadow-xl ${
                     isActive
                       ? 'border-zinc-700/90 shadow-black/70'
                       : 'border-zinc-800/80 shadow-black/50 hover:border-zinc-700'
@@ -542,26 +603,26 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                     alt={milestone.photoCaption || milestone.role}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover group-hover/photo:scale-105 transition-transform duration-700 ease-out"
+                    className="w-full h-full object-cover group-hover/photo:scale-[1.03] transition-transform duration-500 ease-out"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/25" />
 
                   {/* Viewfinder L-Corner Brackets */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-3.5 left-3.5 w-4 h-4 border-t border-l border-white/60 transition-all duration-300 group-hover/photo:w-5 group-hover/photo:h-5 group-hover/photo:border-red-400"
+                    className="pointer-events-none absolute top-3.5 left-3.5 w-4 h-4 border-t border-l border-white/60 transition-colors duration-200 group-hover/photo:border-red-400"
                   />
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-3.5 right-3.5 w-4 h-4 border-t border-r border-white/40 opacity-0 group-hover/photo:opacity-100 transition-all duration-300"
+                    className="pointer-events-none absolute top-3.5 right-3.5 w-4 h-4 border-t border-r border-white/40 opacity-0 group-hover/photo:opacity-100 transition-opacity duration-200"
                   />
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute bottom-3.5 left-3.5 w-4 h-4 border-b border-l border-white/40 opacity-0 group-hover/photo:opacity-100 transition-all duration-300"
+                    className="pointer-events-none absolute bottom-3.5 left-3.5 w-4 h-4 border-b border-l border-white/40 opacity-0 group-hover/photo:opacity-100 transition-opacity duration-200"
                   />
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute bottom-3.5 right-3.5 w-4 h-4 border-b border-r border-white/60 transition-all duration-300 group-hover/photo:w-5 group-hover/photo:h-5 group-hover/photo:border-red-400"
+                    className="pointer-events-none absolute bottom-3.5 right-3.5 w-4 h-4 border-b border-r border-white/60 transition-colors duration-200 group-hover/photo:border-red-400"
                   />
 
                   {/* Bottom-Left Chapter Stamp + Zoom Hint */}
@@ -576,7 +637,7 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                         </p>
                       )}
                     </div>
-                    <span className="p-1.5 rounded-lg bg-black/65 backdrop-blur-sm border border-white/15 text-white opacity-70 group-hover/photo:opacity-100 transition-opacity shrink-0 print:hidden">
+                    <span className="p-1.5 rounded-lg bg-black/75 border border-white/15 text-white opacity-75 group-hover/photo:opacity-100 transition-opacity shrink-0 print:hidden">
                       <ZoomIn className="w-3.5 h-3.5" />
                     </span>
                   </div>
@@ -635,10 +696,10 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
 
             const cardPanel = (
               <div
-                className={`relative rounded-2xl p-5 sm:p-7 lg:backdrop-blur-md border transition-all duration-500 overflow-hidden print:bg-white print:border-zinc-300 print:shadow-none ${
+                className={`relative rounded-2xl p-5 sm:p-7 border transition-colors duration-300 overflow-hidden print:bg-white print:border-zinc-300 print:shadow-none ${
                   isActive
-                    ? 'bg-[#0b0b0f]/94 lg:bg-[#0b0b0f]/90 border-red-500/35 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.85),0_0_28px_-14px_rgba(239,68,68,0.45)]'
-                    : 'bg-[#0a0a0e]/92 lg:bg-[#0a0a0e]/78 border-zinc-800/85 hover:border-zinc-700/90 shadow-xl shadow-black/50'
+                    ? 'bg-[#0b0b0f]/95 border-red-500/40 shadow-[0_18px_42px_-16px_rgba(0,0,0,0.82),0_0_22px_-12px_rgba(239,68,68,0.42)]'
+                    : 'bg-[#0a0a0e]/92 border-zinc-800/85 hover:border-zinc-700/90 shadow-lg shadow-black/50'
                 }`}
               >
                 {/* Signature Top-Edge Crimson→White Rim Light */}
@@ -1004,9 +1065,9 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                     handleJumpToMilestone(milestone.id);
                   }}
                   aria-label={`Jump to ${chapterLabel}: ${milestone.role}`}
-                  className={`lg:hidden absolute -left-[24px] sm:-left-[28px] -translate-x-1/2 top-6 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all cursor-pointer z-20 print:hidden ${
+                  className={`lg:hidden absolute -left-[24px] sm:-left-[28px] -translate-x-1/2 top-6 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-[border-color,transform] duration-200 cursor-pointer z-20 print:hidden ${
                     isActive
-                      ? 'bg-[#08080b] border-red-400 shadow-[0_0_16px_rgba(239,68,68,0.9)] scale-110'
+                      ? 'bg-[#08080b] border-red-400 shadow-[0_0_14px_rgba(239,68,68,0.85)] scale-110'
                       : 'bg-[#08080b] border-zinc-700 hover:border-red-400'
                   }`}
                 >
@@ -1039,9 +1100,9 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                       handleJumpToMilestone(milestone.id);
                     }}
                     aria-label={`Jump to ${chapterLabel}: ${milestone.role}`}
-                    className={`w-7 h-7 rounded-full border flex items-center justify-center transition-all duration-300 cursor-pointer ${
+                    className={`w-7 h-7 rounded-full border flex items-center justify-center transition-[border-color,transform] duration-200 cursor-pointer ${
                       isActive
-                        ? 'bg-[#050505] border-red-500 shadow-[0_0_16px_rgba(220,38,38,0.85)] scale-110'
+                        ? 'bg-[#050505] border-red-500 shadow-[0_0_14px_rgba(220,38,38,0.82)] scale-110'
                         : 'bg-[#050505] border-zinc-700 hover:border-red-500/80 hover:scale-105'
                     }`}
                   >
@@ -1092,7 +1153,7 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                     className="group/dot flex items-center justify-end gap-3 py-0.5 cursor-pointer focus:outline-none max-w-full"
                   >
                     <span
-                      className={`flex flex-col items-end leading-tight transition-all duration-300 select-none ${
+                      className={`flex flex-col items-end leading-tight transition-[opacity,transform] duration-200 select-none ${
                         isSelected
                           ? 'opacity-100 translate-x-0'
                           : 'opacity-0 translate-x-1.5 group-hover/dot:opacity-100 group-hover/dot:translate-x-0'
@@ -1113,9 +1174,9 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
                     </span>
 
                     <span
-                      className={`shrink-0 rounded-full transition-all duration-300 ${
+                      className={`shrink-0 rounded-full transition-[background-color,transform] duration-200 ${
                         isSelected
-                          ? 'w-3.5 h-3.5 shadow-[0_0_14px_3px_rgba(220,38,38,0.75)] ring-1 ring-red-400/50 scale-110'
+                          ? 'w-3.5 h-3.5 shadow-[0_0_12px_2px_rgba(220,38,38,0.72)] ring-1 ring-red-400/50 scale-110'
                           : 'w-2.5 h-2.5 bg-zinc-600/80 group-hover/dot:bg-red-500/80 group-hover/dot:scale-125'
                       }`}
                       style={
@@ -1138,3 +1199,5 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
     </div>
   );
 };
+
+export const CareerTimeline = React.memo(CareerTimelineInner);

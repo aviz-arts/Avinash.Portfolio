@@ -249,21 +249,28 @@ export default function App() {
       };
     }
 
-    const interval = setInterval(() => {
-      const latest = getTrustedDeviceInfo();
-      setTrustedDeviceInfo(latest);
-      if (!latest.isTrusted) {
-        setIsOwnerDevice(false);
-        setShowSecretOwnerTrigger(false);
-      }
-    }, 1000);
+    const expiryMs = trustedDeviceInfo.expiresAt
+      ? Math.max(0, trustedDeviceInfo.expiresAt - Date.now()) + 200
+      : null;
+
+    const expiryTimer =
+      expiryMs !== null
+        ? window.setTimeout(() => {
+            const latest = getTrustedDeviceInfo();
+            setTrustedDeviceInfo(latest);
+            if (!latest.isTrusted) {
+              setIsOwnerDevice(false);
+              setShowSecretOwnerTrigger(false);
+            }
+          }, expiryMs)
+        : null;
 
     return () => {
-      clearInterval(interval);
+      if (expiryTimer !== null) window.clearTimeout(expiryTimer);
       window.removeEventListener('focus', syncTrustedDevice);
       window.removeEventListener('storage', syncTrustedDevice);
     };
-  }, [trustedDeviceInfo.isTrusted]);
+  }, [trustedDeviceInfo.isTrusted, trustedDeviceInfo.expiresAt]);
 
   const showBanner = (msg: string) => {
     setStatusBanner(msg);
@@ -1083,7 +1090,7 @@ export default function App() {
           lastCommitSha={lastCommitSha}
           onOpenGitHubSync={() => setIsGitHubSyncOpen(true)}
           isTrustedDevice={trustedDeviceInfo.isTrusted}
-          trustedRemainingMs={trustedDeviceInfo.remainingMs}
+          trustedExpiresAt={trustedDeviceInfo.expiresAt}
           ownerEmail={siteContent.contactEmail || profile.email || undefined}
           onOpenParallaxEditor={() => setIsParallaxEditorOpen(true)}
         />
@@ -1484,7 +1491,7 @@ export default function App() {
           return (
             <div key="tab-home" className="page-transition-enter">
               {/* 2. Hero Section (Home) */}
-              <section id="home" className="relative pt-20 pb-16 md:pt-28 md:pb-24 border-b border-zinc-800/80 overflow-hidden bg-gradient-to-b from-[#080808] to-[#050505]">
+              <section id="home" className="relative pt-20 pb-16 md:pt-28 md:pb-24 border-b border-zinc-800/80 overflow-hidden bg-transparent">
                 {/* Atmospheric Background Video (Desktop only for 60fps mobile/tablet battery & scroll) */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
                   {siteContent.heroBackgroundVideoUrl ? (
@@ -1511,9 +1518,9 @@ export default function App() {
                       }}
                     />
                   )}
-                  {/* Monochrome Gradients & Atmospheric Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-b from-[#080808]/90 via-[#050505]/85 to-[#000000]" />
-                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-800/10 via-black/40 to-black/80" />
+                  {/* Light translucent scrims so the parallax / gyro background shines through clearly */}
+                  <div className="absolute inset-0 bg-gradient-to-b from-[#050505]/35 via-transparent to-[#050505]/55" />
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-800/10 via-transparent to-black/35" />
                 </div>
 
                 {/* Subtle atmospheric ambient glow (pure radial gradient for 0 blur overdraw) */}
