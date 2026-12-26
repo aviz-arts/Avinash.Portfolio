@@ -1485,7 +1485,7 @@ export default function App() {
             <div key="tab-home" className="page-transition-enter">
               {/* 2. Hero Section (Home) */}
               <section id="home" className="relative pt-20 pb-16 md:pt-28 md:pb-24 border-b border-zinc-800/80 overflow-hidden bg-gradient-to-b from-[#080808] to-[#050505]">
-                {/* Atmospheric Background Video (Very Low Opacity) */}
+                {/* Atmospheric Background Video (Desktop only for 60fps mobile/tablet battery & scroll) */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
                   {siteContent.heroBackgroundVideoUrl ? (
                     <video
@@ -1495,7 +1495,7 @@ export default function App() {
                       playsInline
                       preload="metadata"
                       src={siteContent.heroBackgroundVideoUrl}
-                      className="w-full h-full object-cover opacity-15 filter contrast-125 saturate-50"
+                      className="hidden lg:block w-full h-full object-cover opacity-15 filter contrast-125 saturate-50"
                     />
                   ) : (
                     <video
@@ -1505,7 +1505,7 @@ export default function App() {
                       playsInline
                       preload="metadata"
                       src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
-                      className="w-full h-full object-cover opacity-12 filter contrast-125 grayscale"
+                      className="hidden lg:block w-full h-full object-cover opacity-12 filter contrast-125 grayscale"
                       onError={(e) => {
                         (e.target as HTMLElement).style.display = 'none';
                       }}
@@ -2135,7 +2135,7 @@ export default function App() {
 </main>
 
       {/* 8. Quiet Footer */}
-      <footer className="relative z-10 print:hidden py-12 border-t border-zinc-800/80 bg-[#000000]/90 backdrop-blur-sm text-zinc-500 text-xs font-mono">
+      <footer className="relative z-10 print:hidden py-12 border-t border-zinc-800/80 bg-[#000000]/95 text-zinc-500 text-xs font-mono">
         <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
             {(ownerCanEdit || siteContent.footerName) && (

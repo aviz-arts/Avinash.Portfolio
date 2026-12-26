@@ -119,7 +119,7 @@ export const ParallaxEditorModal: React.FC<ParallaxEditorModalProps> = ({
                 Interactive Motion Enabled
               </div>
               <div className="text-[10px] text-zinc-500 mt-0.5">
-                Responds to cursor position and page scrolling
+                Responds to cursor on desktop, gyroscope tilt on mobile/tablet, and page scrolling
               </div>
             </div>
             <input
@@ -153,7 +153,7 @@ export const ParallaxEditorModal: React.FC<ParallaxEditorModalProps> = ({
           {/* Sliders */}
           <div className="space-y-4 pt-1 border-t border-zinc-800/80">
             <SliderRow
-              label="Pointer Depth Strength"
+              label="Pointer / Gyro Depth Strength"
               value={current.pointerStrength}
               display={`${Math.round(current.pointerStrength * 100)}%`}
               min={0}

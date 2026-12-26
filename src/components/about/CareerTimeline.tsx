@@ -216,26 +216,28 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
       id="career-timeline"
       className="relative rounded-3xl border border-zinc-800/80 bg-[#050507] px-4 sm:px-8 lg:px-10 xl:px-12 py-10 sm:py-14 space-y-10 scroll-mt-20 print:border-zinc-300 print:bg-white print:p-4"
     >
-      {/* Cross-fading Atmospheric Chapter Backdrop */}
+      {/* Cross-fading Atmospheric Chapter Backdrop (lightweight on mobile, full blur cross-fade on desktop) */}
       {activeBackdropPhoto && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] print:hidden"
         >
-          {milestones.map((m) =>
-            m.photoUrl ? (
-              <img
-                key={`bg-${m.id}`}
-                src={m.photoUrl}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className={`absolute inset-0 w-full h-full object-cover scale-110 blur-2xl transition-opacity duration-700 ${
-                  m.id === activeMilestoneId ? 'opacity-[0.16]' : 'opacity-0'
-                }`}
-              />
-            ) : null
-          )}
+          <div className="hidden lg:block absolute inset-0">
+            {milestones.map((m) =>
+              m.photoUrl ? (
+                <img
+                  key={`bg-${m.id}`}
+                  src={m.photoUrl}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className={`absolute inset-0 w-full h-full object-cover scale-110 blur-2xl transition-opacity duration-700 ${
+                    m.id === activeMilestoneId ? 'opacity-[0.16]' : 'opacity-0'
+                  }`}
+                />
+              ) : null
+            )}
+          </div>
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(153,27,27,0.22),transparent_62%)]" />
           <div className="absolute inset-0 bg-gradient-to-b from-[#050507]/85 via-[#050507]/58 to-[#050507]/92" />
         </div>
@@ -633,10 +635,10 @@ export const CareerTimeline: React.FC<CareerTimelineProps> = ({
 
             const cardPanel = (
               <div
-                className={`relative rounded-2xl p-5 sm:p-7 backdrop-blur-md border transition-all duration-500 overflow-hidden print:bg-white print:border-zinc-300 print:shadow-none ${
+                className={`relative rounded-2xl p-5 sm:p-7 lg:backdrop-blur-md border transition-all duration-500 overflow-hidden print:bg-white print:border-zinc-300 print:shadow-none ${
                   isActive
-                    ? 'bg-[#0b0b0f]/90 border-red-500/35 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.85),0_0_28px_-14px_rgba(239,68,68,0.45)]'
-                    : 'bg-[#0a0a0e]/78 border-zinc-800/85 hover:border-zinc-700/90 shadow-xl shadow-black/50'
+                    ? 'bg-[#0b0b0f]/94 lg:bg-[#0b0b0f]/90 border-red-500/35 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.85),0_0_28px_-14px_rgba(239,68,68,0.45)]'
+                    : 'bg-[#0a0a0e]/92 lg:bg-[#0a0a0e]/78 border-zinc-800/85 hover:border-zinc-700/90 shadow-xl shadow-black/50'
                 }`}
               >
                 {/* Signature Top-Edge Crimson→White Rim Light */}
