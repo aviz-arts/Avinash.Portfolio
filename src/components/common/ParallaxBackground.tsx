@@ -21,27 +21,43 @@ function createDustMotes(count: number, width: number, height: number): DustMote
   for (let i = 0; i < count; i++) {
     const depthRoll = Math.random();
     const depth =
-      depthRoll < 0.45
+      depthRoll < 0.42
         ? 0.25 + Math.random() * 0.2
-        : depthRoll < 0.8
-        ? 0.5 + Math.random() * 0.22
-        : 0.78 + Math.random() * 0.28;
+        : depthRoll < 0.78
+        ? 0.52 + Math.random() * 0.22
+        : 0.8 + Math.random() * 0.3;
     const hueRoll = Math.random();
     const hue: DustMote['hue'] =
-      hueRoll < 0.32 ? 'crimson' : hueRoll < 0.82 ? 'neutral' : 'warm';
+      hueRoll < 0.38 ? 'crimson' : hueRoll < 0.8 ? 'neutral' : 'warm';
     motes.push({
       x: Math.random() * width,
       y: Math.random() * height,
-      size: 0.9 + depth * 1.9,
+      size: 1.3 + depth * 2.6,
       depth,
       driftX: (Math.random() - 0.5) * 0.14 * depth,
       driftY: -(0.06 + Math.random() * 0.14) * depth,
-      alpha: 0.22 + depth * 0.34,
+      alpha: 0.28 + depth * 0.38,
       hue,
       phase: Math.random() * Math.PI * 2,
     });
   }
   return motes;
+}
+
+function createBokehSprite(innerRgba: string, midRgba: string): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const sprite = document.createElement('canvas');
+  sprite.width = 48;
+  sprite.height = 48;
+  const sctx = sprite.getContext('2d');
+  if (!sctx) return null;
+  const grad = sctx.createRadialGradient(24, 24, 1, 24, 24, 24);
+  grad.addColorStop(0, innerRgba);
+  grad.addColorStop(0.32, midRgba);
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, 48, 48);
+  return sprite;
 }
 
 function wrapCoord(value: number, span: number, pad: number = 40): number {
@@ -227,6 +243,11 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
 
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { alpha: true }) || null;
+    const bokehSprites = {
+      crimson: createBokehSprite('rgba(248,113,113,0.95)', 'rgba(220,38,38,0.36)'),
+      neutral: createBokehSprite('rgba(244,244,245,0.9)', 'rgba(161,161,170,0.28)'),
+      warm: createBokehSprite('rgba(255,237,213,0.9)', 'rgba(239,68,68,0.26)'),
+    };
 
     const resizeCanvas = () => {
       width = window.innerWidth;
@@ -247,8 +268,8 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
     resizeCanvas();
 
     const getEffectiveMoteCount = (cfg: ParallaxSettings) => {
-      if (width < 768) return Math.min(32, Math.round(cfg.motesCount * 0.65));
-      if (width < 1024 || isNonDesktop) return Math.min(44, Math.round(cfg.motesCount * 0.85));
+      if (width < 768) return Math.min(34, Math.round(cfg.motesCount * 0.72));
+      if (width < 1024 || isNonDesktop) return Math.min(46, Math.round(cfg.motesCount * 0.9));
       return cfg.motesCount;
     };
 
@@ -364,8 +385,14 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
     };
 
     let gyroAttached = false;
-    const attachSensorListeners = () => {
-      if (gyroAttached || !hasTouchCapability) return;
+    const attachSensorListeners = (forceRebind = false) => {
+      if (!hasTouchCapability) return;
+      if (gyroAttached && !forceRebind) return;
+      if (gyroAttached) {
+        window.removeEventListener('deviceorientation', onDeviceOrientation);
+        window.removeEventListener('deviceorientationabsolute', onDeviceOrientationAbsolute);
+        window.removeEventListener('devicemotion', onDeviceMotion);
+      }
       gyroAttached = true;
       if (hasOrientationApi) {
         window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
@@ -398,13 +425,21 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
       }
 
       requestInFlight = true;
-      primaryReq()
+      let reqPromise: Promise<'granted' | 'denied'>;
+      try {
+        reqPromise = primaryReq();
+      } catch {
+        requestInFlight = false;
+        return;
+      }
+
+      Promise.resolve(reqPromise)
         .then((res) => {
           if (res === 'granted') {
             permissionResolved = true;
             requestInFlight = false;
             removeIosPermissionListeners();
-            attachSensorListeners();
+            attachSensorListeners(true);
             return;
           }
           // Try motion permission sequentially only if orientation wasn't granted and motion exists
@@ -414,7 +449,7 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
               permissionResolved = true;
               removeIosPermissionListeners();
               if (motionRes === 'granted') {
-                attachSensorListeners();
+                attachSensorListeners(true);
               }
             });
           }
@@ -452,6 +487,8 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
 
     if (hasTouchCapability) {
       window.addEventListener('orientationchange', onOrientationChange, { passive: true });
+      // Always attach sensor listeners right away (works instantly on Android/Firefox/WebViews)
+      attachSensorListeners();
       if (iosOrientationPermission || iosMotionPermission) {
         // Silently trigger native OS motion permission on the user's first tap (no extra button)
         window.addEventListener('click', requestIosPermissionOnGesture, {
@@ -462,8 +499,6 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
           capture: true,
           passive: true,
         });
-      } else {
-        attachSensorListeners();
       }
     }
     if (!isNonDesktop) {
@@ -479,20 +514,20 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
     let lastTransformsKey = '';
     const applyTransforms = (cfg: ParallaxSettings) => {
       const gyroBoost =
-        lastInputMode === 'gyro' ? (prefersReducedMotion ? 0.75 : 1.7) : 1;
+        lastInputMode === 'gyro' ? (prefersReducedMotion ? 0.85 : 2.1) : 1;
       const pStr = cfg.enabled ? cfg.pointerStrength * gyroBoost : 0;
       const sStr = cfg.enabled ? cfg.scrollStrength : 0;
       const scrollNorm = Math.min(current.scrollY, 2400) * sStr;
 
-      const gx = (current.nx * -22 * pStr).toFixed(1);
-      const gy = (current.ny * -18 * pStr - ((scrollNorm * 0.08) % 64)).toFixed(1);
-      const kx = (current.nx * -44 * pStr).toFixed(1);
-      const ky = (current.ny * -34 * pStr - scrollNorm * 0.14).toFixed(1);
-      const rx = (current.nx * 50 * pStr).toFixed(1);
-      const ry = (current.ny * 38 * pStr - scrollNorm * 0.09).toFixed(1);
-      const sx = (current.nx * -30 * pStr).toFixed(1);
-      const sy = (current.ny * -18 * pStr - scrollNorm * 0.11).toFixed(1);
-      const rot = (-18 + current.nx * 3.5 * pStr).toFixed(1);
+      const gx = (current.nx * -24 * pStr).toFixed(1);
+      const gy = (current.ny * -20 * pStr - ((scrollNorm * 0.08) % 64)).toFixed(1);
+      const kx = (current.nx * -58 * pStr).toFixed(1);
+      const ky = (current.ny * -46 * pStr - scrollNorm * 0.14).toFixed(1);
+      const rx = (current.nx * 64 * pStr).toFixed(1);
+      const ry = (current.ny * 50 * pStr - scrollNorm * 0.09).toFixed(1);
+      const sx = (current.nx * -46 * pStr).toFixed(1);
+      const sy = (current.ny * -26 * pStr - scrollNorm * 0.11).toFixed(1);
+      const rot = (-18 + current.nx * 5.2 * pStr).toFixed(1);
       const px = (current.px - 280).toFixed(0);
       const py = (current.py - 280).toFixed(0);
       const nextKey = `${gx},${gy},${kx},${ky},${rx},${ry},${sx},${sy},${rot},${px},${py},${cfg.gridOpacity},${cfg.glowIntensity},${cfg.enabled},${cfg.spotlightEnabled},${lastInputMode}`;
@@ -516,7 +551,7 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
 
       if (shaftLayerRef.current) {
         shaftLayerRef.current.style.transform = `translate3d(${sx}px, ${sy}px, 0) rotate(${rot}deg)`;
-        shaftLayerRef.current.style.opacity = clamp(0.42 * cfg.glowIntensity, 0, 1).toFixed(3);
+        shaftLayerRef.current.style.opacity = clamp(0.45 * cfg.glowIntensity, 0, 1).toFixed(3);
       }
 
       if (spotlightLayerRef.current && lastInputMode === 'pointer') {
@@ -541,9 +576,10 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
       }
 
       const gyroBoost =
-        lastInputMode === 'gyro' ? (prefersReducedMotion ? 0.75 : 1.7) : 1;
+        lastInputMode === 'gyro' ? (prefersReducedMotion ? 0.85 : 2.1) : 1;
       const pStr = cfg.enabled ? cfg.pointerStrength * gyroBoost : 0;
       const sStr = cfg.enabled ? cfg.scrollStrength : 0;
+      const glowScale = clamp(0.45 + cfg.glowIntensity * 0.6, 0.3, 1.4);
 
       for (const m of motes) {
         if (!prefersReducedMotion && cfg.enabled) {
@@ -554,9 +590,9 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
         m.x = wrapCoord(m.x, width, 40);
         m.y = wrapCoord(m.y, height, 40);
 
-        const px = wrapCoord(m.x + current.nx * -52 * m.depth * pStr, width, 48);
+        const px = wrapCoord(m.x + current.nx * -62 * m.depth * pStr, width, 48);
         const py = wrapCoord(
-          m.y + current.ny * -38 * m.depth * pStr - current.scrollY * 0.24 * m.depth * sStr,
+          m.y + current.ny * -46 * m.depth * pStr - current.scrollY * 0.24 * m.depth * sStr,
           height,
           48
         );
@@ -565,27 +601,24 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
           prefersReducedMotion || !cfg.enabled
             ? 1
             : 0.72 + Math.sin(time * 0.018 + m.phase) * 0.28;
-        const alpha = m.alpha * twinkle * clamp(0.4 + cfg.glowIntensity * 0.6, 0.25, 1.4);
+        const alpha = Math.min(1, m.alpha * twinkle * glowScale);
+        const sprite = bokehSprites[m.hue];
 
-        if (m.hue === 'crimson') {
-          ctx.fillStyle = `rgba(239, 68, 68, ${Math.min(1, alpha).toFixed(3)})`;
-        } else if (m.hue === 'warm') {
-          ctx.fillStyle = `rgba(255, 224, 210, ${Math.min(1, alpha * 0.85).toFixed(3)})`;
+        if (sprite && m.depth > (isCompactViewport ? 0.48 : 0.42)) {
+          const drawSize = m.size * (m.depth > 0.78 ? 6.8 : 4.4);
+          ctx.globalAlpha = alpha * (m.depth > 0.78 ? 0.85 : 0.62);
+          ctx.drawImage(sprite, px - drawSize * 0.5, py - drawSize * 0.5, drawSize, drawSize);
+          ctx.globalAlpha = 1;
         } else {
-          ctx.fillStyle = `rgba(212, 212, 216, ${Math.min(1, alpha * 0.75).toFixed(3)})`;
-        }
-
-        ctx.beginPath();
-        ctx.arc(px, py, m.size, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (!isCompactViewport && m.depth > 0.78) {
-          ctx.fillStyle =
-            m.hue === 'crimson'
-              ? `rgba(239, 68, 68, ${Math.min(1, alpha * 0.18).toFixed(3)})`
-              : `rgba(244, 244, 245, ${Math.min(1, alpha * 0.11).toFixed(3)})`;
+          if (m.hue === 'crimson') {
+            ctx.fillStyle = `rgba(239, 68, 68, ${alpha.toFixed(3)})`;
+          } else if (m.hue === 'warm') {
+            ctx.fillStyle = `rgba(255, 224, 210, ${(alpha * 0.85).toFixed(3)})`;
+          } else {
+            ctx.fillStyle = `rgba(228, 228, 231, ${(alpha * 0.8).toFixed(3)})`;
+          }
           ctx.beginPath();
-          ctx.arc(px, py, m.size * 3.4, 0, Math.PI * 2);
+          ctx.arc(px, py, m.size, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -670,9 +703,9 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
         className="absolute inset-0 pointer-events-none overflow-hidden"
         style={{
           maskImage:
-            'radial-gradient(ellipse 88% 78% at 50% 42%, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.48) 62%, transparent 100%)',
+            'radial-gradient(ellipse 80% 70% at 50% 42%, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.34) 56%, transparent 94%)',
           WebkitMaskImage:
-            'radial-gradient(ellipse 88% 78% at 50% 42%, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.48) 62%, transparent 100%)',
+            'radial-gradient(ellipse 80% 70% at 50% 42%, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.34) 56%, transparent 94%)',
         }}
       >
         <div
@@ -682,45 +715,45 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
             willChange: 'transform',
             opacity: resolved.gridOpacity,
             backgroundImage:
-              'linear-gradient(to right, rgba(255,255,255,0.28) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.28) 1px, transparent 1px)',
+              'linear-gradient(to right, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.07) 1px, transparent 1px)',
             backgroundSize: '64px 64px',
           }}
         />
       </div>
 
-      {/* Plane 2: Diagonal Volumetric Light Shaft (pure soft gradient, zero blur pass) */}
+      {/* Plane 2: Diagonal Volumetric Light Shaft (closest-side ellipse, zero box clipping) */}
       <div
         ref={shaftLayerRef}
         className="absolute -top-40 left-1/2 -ml-[260px] md:-ml-[420px] w-[520px] md:w-[840px] h-[140vh]"
         style={{
           willChange: 'transform',
-          opacity: 0.5 * resolved.glowIntensity,
+          opacity: 0.45 * resolved.glowIntensity,
           background:
-            'radial-gradient(ellipse 46% 62% at 50% 34%, rgba(239,68,68,0.26) 0%, rgba(239,68,68,0.11) 42%, rgba(255,255,255,0.03) 65%, transparent 82%)',
+            'radial-gradient(ellipse closest-side at 50% 42%, rgba(239,68,68,0.22) 0%, rgba(239,68,68,0.09) 46%, rgba(255,255,255,0.02) 72%, transparent 100%)',
         }}
       />
 
-      {/* Plane 3: Primary Crimson Key-Light Bloom (pure radial gradient, zero blur pass) */}
+      {/* Plane 3: Primary Crimson Key-Light Bloom (closest-side circle, zero box clipping) */}
       <div
         ref={keyGlowLayerRef}
-        className="absolute -top-20 -left-10 md:-top-32 md:left-[8%] w-[440px] h-[380px] md:w-[780px] md:h-[600px] rounded-full"
+        className="absolute -top-24 -left-16 md:-top-32 md:left-[6%] w-[480px] h-[480px] md:w-[760px] md:h-[760px] rounded-full"
         style={{
           willChange: 'transform',
           opacity: resolved.glowIntensity,
           background:
-            'radial-gradient(circle, rgba(220,38,38,0.32) 0%, rgba(220,38,38,0.14) 34%, rgba(153,27,27,0.045) 56%, transparent 74%)',
+            'radial-gradient(circle closest-side, rgba(220,38,38,0.28) 0%, rgba(220,38,38,0.12) 44%, rgba(153,27,27,0.035) 72%, transparent 100%)',
         }}
       />
 
-      {/* Plane 4: Opposing Cool Rim-Light Bloom (pure radial gradient, zero blur pass) */}
+      {/* Plane 4: Opposing Cool Rim-Light Bloom (closest-side circle, zero box clipping) */}
       <div
         ref={rimGlowLayerRef}
-        className="absolute bottom-[-6%] -right-10 md:bottom-[-12%] md:right-[2%] w-[460px] h-[400px] md:w-[820px] md:h-[660px] rounded-full"
+        className="absolute bottom-[-10%] -right-16 md:bottom-[-14%] md:right-[0%] w-[500px] h-[500px] md:w-[800px] md:h-[800px] rounded-full"
         style={{
           willChange: 'transform',
           opacity: resolved.glowIntensity,
           background:
-            'radial-gradient(circle, rgba(212,212,216,0.22) 0%, rgba(239,68,68,0.10) 36%, rgba(63,63,70,0.035) 56%, transparent 74%)',
+            'radial-gradient(circle closest-side, rgba(180,180,190,0.18) 0%, rgba(239,68,68,0.08) 46%, rgba(63,63,70,0.025) 74%, transparent 100%)',
         }}
       />
 
