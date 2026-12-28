@@ -362,7 +362,7 @@ export const OwnerBar: React.FC<OwnerBarProps> = ({
 
           <button
             onClick={onLogout}
-            className="flex items-center gap-1 px-2.5 py-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white border border-red-500/80 font-medium rounded-lg transition-colors shadow-sm shadow-red-600/30 whitespace-nowrap shrink-0 cursor-pointer"
             title="Close Owner Mode (prompts to save & commit if edits were made)"
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" />

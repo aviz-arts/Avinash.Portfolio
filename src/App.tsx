@@ -1518,9 +1518,9 @@ export default function App() {
                       }}
                     />
                   )}
-                  {/* Light translucent scrims so the parallax / gyro background shines through clearly */}
-                  <div className="absolute inset-0 bg-gradient-to-b from-[#050505]/35 via-transparent to-[#050505]/55" />
-                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-800/10 via-transparent to-black/35" />
+                  {/* Very light translucent scrims so the parallax / gyro background shines strongly */}
+                  <div className="absolute inset-0 bg-gradient-to-b from-[#050505]/18 via-transparent to-[#050505]/30" />
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-800/10 via-transparent to-black/22" />
                 </div>
 
                 {/* Subtle atmospheric ambient glow (pure radial gradient for 0 blur overdraw) */}
@@ -1754,7 +1754,7 @@ export default function App() {
           const renderWorkBlock = (blockId: string): React.ReactNode => {
             if (blockId === 'work:studio') {
               return (
-                <section id="studio" className="py-12 sm:py-16 lg:py-20 bg-zinc-950/60 border-b border-zinc-800/80">
+                <section id="studio" className="py-12 sm:py-16 lg:py-20 bg-zinc-950/25 border-b border-zinc-800/80">
                   <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14">
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
                       <div>
@@ -1930,7 +1930,7 @@ export default function App() {
 
             if (blockId === 'work:reels') {
               return (
-                <section id="reels" className="py-14 sm:py-20 bg-zinc-950/60 border-b border-zinc-800/80">
+                <section id="reels" className="py-14 sm:py-20 bg-zinc-950/25 border-b border-zinc-800/80">
                   <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14">
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
                       <div className="flex-1">

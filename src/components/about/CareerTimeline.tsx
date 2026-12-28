@@ -268,7 +268,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
   return (
     <div
       id="career-timeline"
-      className="relative rounded-3xl border border-zinc-800/80 bg-[#050507] px-4 sm:px-8 lg:px-10 xl:px-12 py-10 sm:py-14 space-y-10 scroll-mt-20 print:border-zinc-300 print:bg-white print:p-4"
+      className="relative rounded-3xl border border-zinc-800/80 bg-[#050507]/50 px-4 sm:px-8 lg:px-10 xl:px-12 py-10 sm:py-14 space-y-10 scroll-mt-20 print:border-zinc-300 print:bg-white print:p-4"
     >
       {/* Viewport-bounded Atmospheric Chapter Backdrop (lightweight gradient everywhere, soft single-viewport image wash on desktop) */}
       {activeBackdropPhoto && (
