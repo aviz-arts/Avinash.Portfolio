@@ -180,10 +180,10 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl overflow-hidden p-6 sm:p-7 text-zinc-200"
       >
-        {/* Header with step progress indicator */}
-        <div className="flex items-center justify-between pb-4 border-b border-zinc-800/90">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-zinc-800/90">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-950/50 border border-red-800/60 flex items-center justify-center text-red-500 shadow-sm shadow-red-500/20">
+            <div className="w-10 h-10 rounded-xl bg-red-950/50 border border-red-800/60 flex items-center justify-center text-red-500 shadow-sm shadow-red-500/20 shrink-0">
               {step === 'credentials' ? (
                 <Lock className="w-4.5 h-4.5" />
               ) : (
@@ -191,44 +191,22 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
               )}
             </div>
             <div>
-              <div className="text-[10px] font-mono text-red-500 tracking-wider font-semibold">
-                AUTHENTICATOR APP 2FA · RESTRICTED ACCESS
+              <div className="text-[10px] font-mono text-red-400 tracking-wider font-semibold">
+                Avinash Portfolio · Protected Visual CMS
               </div>
-              <h3 className="text-lg font-display font-bold text-zinc-100">
-                {step === 'credentials' ? 'Owner Authentication' : 'Authenticator App Verification'}
+              <h3 className="text-xl font-display font-bold text-white leading-tight">
+                {step === 'credentials' ? 'Owner Authentication' : 'Two-Step Verification'}
               </h3>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="p-2 text-zinc-400 hover:text-white rounded-xl border border-zinc-800/80 hover:bg-zinc-900 transition-colors cursor-pointer shrink-0"
             aria-label="Close owner login"
           >
             <X className="w-4 h-4" />
           </button>
-        </div>
-
-        {/* Step Indicator Badges */}
-        <div className="grid grid-cols-2 gap-2 mt-4 text-[11px] font-mono">
-          <div
-            className={`py-1.5 px-3 rounded-lg border text-center transition-all ${
-              step === 'credentials'
-                ? 'bg-red-950/40 border-red-800/80 text-red-300 font-semibold'
-                : 'bg-zinc-900/60 border-zinc-800 text-zinc-400'
-            }`}
-          >
-            1. Email & Passcode
-          </div>
-          <div
-            className={`py-1.5 px-3 rounded-lg border text-center transition-all ${
-              step === 'two-factor'
-                ? 'bg-red-950/40 border-red-800/80 text-red-300 font-semibold'
-                : 'bg-zinc-900/60 border-zinc-800 text-zinc-500'
-            }`}
-          >
-            2. Authenticator App (2FA)
-          </div>
         </div>
 
         {/* Error Alert */}
@@ -247,27 +225,27 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
           </div>
         )}
 
-        {/* Trusted Device Quick Unlock Banner (visible ONLY within the 10-minute window) */}
+        {/* Trusted Device Recognized — Quick Unlock Banner */}
         {trustedInfo.isTrusted && (
-          <div className="mt-4 p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-white">
-                <ShieldCheck className="w-4 h-4 text-red-500 shrink-0" />
-                <span>Trusted Device Active</span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-950 border border-zinc-700/80 text-[10px] text-red-300 tabular-nums">
+          <div className="mt-5 p-4 rounded-2xl bg-zinc-900/80 border border-red-900/50 shadow-lg flex items-center justify-between gap-4">
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-center flex-wrap gap-2 text-sm font-display font-semibold text-white">
+                <ShieldCheck className="w-4 h-4 text-red-400 shrink-0" />
+                <span>Trusted Device Recognized</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-950 border border-zinc-700/80 text-[10px] font-mono text-red-300 tabular-nums">
                   <Clock className="w-3 h-3 text-red-400" />
-                  <span>{formatTrustedRemaining(trustedInfo.remainingMs)} / 10:00</span>
+                  <span>{formatTrustedRemaining(trustedInfo.remainingMs)}</span>
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-400 leading-relaxed">
-                This device is trusted for up to 10 minutes. Use Quick Unlock to bypass 2FA until the timer expires.
+              <p className="text-xs text-zinc-400 leading-snug">
+                Sign in immediately on this remembered browser.
               </p>
             </div>
             <button
               type="button"
               onClick={handleQuickUnlockClick}
               disabled={isVerifying}
-              className="px-4 py-2.5 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all font-sans shadow-lg shadow-red-600/35 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2.5 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all font-sans shadow-lg shadow-red-600/30 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Zap className="w-3.5 h-3.5" />
               <span>Quick Unlock</span>
@@ -279,7 +257,7 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
         {step === 'credentials' && (
           <form onSubmit={handleCredentialsSubmit} className="mt-5 space-y-4">
             <p className="text-xs text-zinc-400 leading-relaxed font-light">
-              Enter your registered owner email and passcode to proceed to two-factor verification.
+              Enter your registered owner email and passcode to proceed to two-step verification.
             </p>
 
             <div>
@@ -321,7 +299,7 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
 
               <button
                 type="submit"
-                className="px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white font-medium rounded-xl text-xs flex items-center gap-2 transition-all font-sans shadow-lg shadow-red-600/30 cursor-pointer"
+                className="px-5 py-2.5 bg-red-600 hover:bg-red-500 text-white font-semibold rounded-xl text-xs flex items-center gap-2 transition-all font-sans shadow-lg shadow-red-600/30 cursor-pointer"
               >
                 <span>Continue to 2FA</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -330,100 +308,32 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
           </form>
         )}
 
-        {/* ================= STEP 2: AUTHENTICATOR APP (2FA) ================= */}
+        {/* ================= STEP 2: TWO-STEP VERIFICATION ================= */}
         {step === 'two-factor' && (
           <form onSubmit={handleTwoFactorSubmit} className="mt-5 space-y-4">
-            {/* Method Tabs */}
-            <div className="flex border-b border-zinc-800 gap-4 text-xs font-mono pb-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('authenticator');
-                  setTwoFactorInput('');
-                  setError('');
-                }}
-                className={`flex items-center gap-1.5 pb-1 transition-colors cursor-pointer ${
-                  activeTab === 'authenticator'
-                    ? 'text-red-400 font-bold border-b-2 border-red-500'
-                    : 'text-zinc-500 hover:text-zinc-300'
-                }`}
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>Authenticator App</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('backup');
-                  setTwoFactorInput('');
-                  setError('');
-                }}
-                className={`flex items-center gap-1.5 pb-1 transition-colors cursor-pointer ${
-                  activeTab === 'backup'
-                    ? 'text-red-400 font-bold border-b-2 border-red-500'
-                    : 'text-zinc-500 hover:text-zinc-300'
-                }`}
-              >
-                <Key className="w-3.5 h-3.5" />
-                <span>Recovery Code</span>
-              </button>
-            </div>
-
-            {/* TAB 1: AUTHENTICATOR APP (QR & Secret hidden from login screen) */}
-            {activeTab === 'authenticator' && (
-              <div className="p-3.5 bg-zinc-900/90 border border-zinc-800 rounded-2xl space-y-2.5">
-                <div className="flex items-start gap-2.5">
-                  <ShieldAlert className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <p className="text-xs text-zinc-200 font-medium">
-                      Paired Authenticator Required
-                    </p>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      Open your paired Authenticator app and enter the active 6-digit code. For
-                      security, your 2FA QR code and setup key are never displayed on this screen —
-                      manage or pair new devices inside <strong>Owner Mode → 2FA &amp; Security</strong>.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400 pt-2 border-t border-zinc-800/70">
-                  <span className="flex items-center gap-1.5">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-                    </span>
-                    <span>
-                      TOTP window refreshes in <strong>{cycleSecondsRemaining}s</strong>
-                    </span>
+            {/* Label + Cycle Countdown */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <label className="font-medium text-zinc-300 flex items-center gap-1.5">
+                  {activeTab === 'authenticator' ? (
+                    <>
+                      <Smartphone className="w-3.5 h-3.5 text-red-400" />
+                      <span>6-Digit Authenticator Code (TOTP)</span>
+                    </>
+                  ) : (
+                    <>
+                      <Key className="w-3.5 h-3.5 text-red-400" />
+                      <span>Private Emergency Recovery Code</span>
+                    </>
+                  )}
+                </label>
+                {activeTab === 'authenticator' && (
+                  <span className="font-mono text-red-400 font-semibold tabular-nums">
+                    Cycle: {cycleSecondsRemaining}s
                   </span>
-                  <span className="text-zinc-500">QR Hidden</span>
-                </div>
+                )}
               </div>
-            )}
 
-            {/* TAB 2: EMERGENCY RECOVERY CODE (Input only, never displayed) */}
-            {activeTab === 'backup' && (
-              <div className="p-3.5 bg-zinc-900/90 border border-zinc-800 rounded-2xl space-y-2">
-                <div className="flex items-center gap-2 text-zinc-200 text-xs font-mono font-semibold">
-                  <Key className="w-4 h-4 text-red-400" />
-                  <span>Private Emergency Recovery</span>
-                </div>
-                <p className="text-[11px] text-zinc-400 leading-relaxed">
-                  Lost access to your paired Authenticator device? Enter your private emergency
-                  recovery code below to sign in, then re-pair or rotate your QR key inside{' '}
-                  <strong>2FA &amp; Security</strong>.
-                </p>
-              </div>
-            )}
-
-            {/* Code Input */}
-            <div>
-              <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-                {activeTab === 'authenticator'
-                  ? 'Enter 6-Digit Code from Your Authenticator App'
-                  : 'Enter Private Recovery Code'}
-              </label>
               <input
                 type={activeTab === 'backup' ? 'password' : 'text'}
                 inputMode={activeTab === 'authenticator' ? 'numeric' : 'text'}
@@ -433,58 +343,89 @@ export const OwnerLoginModal: React.FC<OwnerLoginModalProps> = ({
                 autoComplete="one-time-code"
                 value={twoFactorInput}
                 onChange={(e) => setTwoFactorInput(e.target.value.replace(/[^0-9A-Za-z-]/g, ''))}
-                placeholder="••••••"
-                className="w-full px-4 py-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-center font-mono text-2xl tracking-[0.3em] font-bold text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-red-500 transition-colors shadow-inner"
+                placeholder={activeTab === 'authenticator' ? '000000' : 'Recovery code...'}
+                className="w-full px-4 py-3.5 bg-black/70 border border-zinc-800 rounded-2xl text-center font-mono text-2xl tracking-[0.35em] font-bold text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-red-500 transition-colors shadow-inner"
               />
+
+              {/* Live TOTP Refresh Progress Bar */}
+              {activeTab === 'authenticator' && (
+                <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-red-500 rounded-full transition-all duration-1000 linear"
+                    style={{ width: `${Math.max(0, Math.min(100, (cycleSecondsRemaining / 30) * 100))}%` }}
+                  />
+                </div>
+              )}
             </div>
 
-            {/* Trust Device for 10 Minutes Toggle */}
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-zinc-900/70 border border-zinc-800/90 hover:border-zinc-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={trustDevice}
-                onChange={(e) => setTrustDevice(e.target.checked)}
-                className="mt-0.5 rounded border-zinc-700 bg-zinc-950 text-red-600 focus:ring-red-500 accent-red-600 cursor-pointer"
-              />
-              <span className="text-[11px] text-zinc-300 leading-relaxed">
-                <strong className="font-mono text-zinc-100">
-                  Trust this device for 10 mins (Quick Unlock)
-                </strong>
-                <span className="block text-zinc-400 mt-0.5">
-                  Enables one-click Quick Unlock on this browser. Automatically expires after 10 minutes maximum.
+            {activeTab === 'backup' && (
+              <p className="text-[11px] text-zinc-400 leading-relaxed flex items-start gap-2">
+                <ShieldAlert className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
+                <span>
+                  Enter your emergency recovery code to sign in, then re-pair your Authenticator inside{' '}
+                  <strong>2FA &amp; Security</strong>.
                 </span>
-              </span>
-            </label>
+              </p>
+            )}
 
-            {/* Action buttons */}
-            <div className="pt-2 flex items-center justify-between gap-3">
+            {/* Trust Device Checkbox + Recovery Toggle Link */}
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={trustDevice}
+                  onChange={(e) => setTrustDevice(e.target.checked)}
+                  className="w-4 h-4 rounded border-zinc-700 bg-zinc-950 text-red-600 focus:ring-red-500 accent-red-600 cursor-pointer"
+                />
+                <span>Trust this device</span>
+                <span className="text-[10px] font-mono text-zinc-500">(10m)</span>
+              </label>
+
               <button
                 type="button"
                 onClick={() => {
-                  setStep('credentials');
-                  setError('');
+                  setActiveTab((prev) => (prev === 'authenticator' ? 'backup' : 'authenticator'));
                   setTwoFactorInput('');
+                  setError('');
                 }}
-                className="px-3 py-2 text-zinc-400 hover:text-white rounded-xl text-xs font-mono flex items-center gap-1.5 hover:bg-zinc-900 transition-colors cursor-pointer"
+                className="text-xs text-zinc-300 hover:text-red-400 underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back</span>
+                {activeTab === 'authenticator' ? 'Use recovery code' : 'Use authenticator code'}
               </button>
+            </div>
 
+            {/* Full-Width Primary CTA + Back Link */}
+            <div className="pt-1 space-y-2.5">
               <button
                 type="submit"
                 disabled={isVerifying}
-                className="px-5 py-2.5 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-medium rounded-xl text-xs flex items-center gap-2 transition-all font-sans shadow-lg shadow-red-600/30 cursor-pointer"
+                className="w-full py-3 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-semibold rounded-2xl text-sm flex items-center justify-center gap-2 transition-all font-sans shadow-lg shadow-red-600/30 cursor-pointer"
               >
                 {isVerifying ? (
                   <span>Verifying Code...</span>
                 ) : (
                   <>
-                    <Key className="w-3.5 h-3.5" />
-                    <span>Verify &amp; Unlock Portal</span>
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Verify &amp; Enter Owner Mode</span>
                   </>
                 )}
               </button>
+
+              <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 px-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep('credentials');
+                    setError('');
+                    setTwoFactorInput('');
+                  }}
+                  className="text-zinc-400 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="w-3 h-3" />
+                  <span>Back to passcode</span>
+                </button>
+                <span>QR hidden for security</span>
+              </div>
             </div>
           </form>
         )}
