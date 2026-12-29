@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798522136952,
+  "updatedAt": 1798522171758,
   "projects": [
     {
       "id": "district-7-cyberpunk",
@@ -843,7 +843,7 @@
       "enabled": true,
       "pointerStrength": 1,
       "scrollStrength": 1,
-      "gridOpacity": 0.58,
+      "gridOpacity": 0.22,
       "glowIntensity": 1,
       "spotlightEnabled": true,
       "motesEnabled": true,
