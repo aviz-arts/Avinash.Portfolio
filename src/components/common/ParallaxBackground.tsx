@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Compass, X } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
 import {
   DEFAULT_PARALLAX_SETTINGS,
   ParallaxSettings,
@@ -215,12 +214,9 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
   const shaftLayerRef = useRef<HTMLDivElement>(null);
   const secondaryShaftLayerRef = useRef<HTMLDivElement>(null);
   const horizonBandRef = useRef<HTMLDivElement>(null);
-  const gridLayerRef = useRef<HTMLDivElement>(null);
   const tiltHaloRef = useRef<HTMLDivElement>(null);
   const spotlightLayerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const manualEnableRef = useRef<(() => void) | null>(null);
-  const [showIosMotionPrompt, setShowIosMotionPrompt] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -253,11 +249,6 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
     let lastGenericOrientTs = 0;
     let lastGenericAccelTs = 0;
     let lastMotionTs = 0;
-
-    const needsIosPrompt = Boolean(hasTouchCapability && (iosOrientationPermission || iosMotionPermission));
-    if (needsIosPrompt) {
-      setShowIosMotionPrompt(true);
-    }
 
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { alpha: true }) || null;
@@ -335,10 +326,7 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
         return;
       }
 
-      if (!sensorDetected) {
-        sensorDetected = true;
-        setShowIosMotionPrompt(false);
-      }
+      sensorDetected = true;
       lastInputMode = 'gyro';
 
       if (!baseline.initialized) {
@@ -359,10 +347,7 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
       baseline: { x: number; y: number; initialized: boolean }
     ) => {
       if (!hasTouchCapability) return;
-      if (!sensorDetected) {
-        sensorDetected = true;
-        setShowIosMotionPrompt(false);
-      }
+      sensorDetected = true;
       lastInputMode = 'gyro';
 
       if (!baseline.initialized) {
@@ -555,7 +540,6 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
           if (res === 'granted') {
             permissionResolved = true;
             requestInFlight = false;
-            setShowIosMotionPrompt(false);
             removeIosPermissionListeners();
             resetBaselines();
             attachSensorListeners(true);
@@ -566,13 +550,11 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
               requestInFlight = false;
               if (motionRes === 'granted') {
                 permissionResolved = true;
-                setShowIosMotionPrompt(false);
                 removeIosPermissionListeners();
                 resetBaselines();
                 attachSensorListeners(true);
               } else if (isExplicitClick) {
                 permissionResolved = true;
-                setShowIosMotionPrompt(false);
                 removeIosPermissionListeners();
               }
             });
@@ -580,17 +562,12 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
           requestInFlight = false;
           if (isExplicitClick) {
             permissionResolved = true;
-            setShowIosMotionPrompt(false);
             removeIosPermissionListeners();
           }
         })
         .catch(() => {
           requestInFlight = false;
         });
-    };
-
-    manualEnableRef.current = () => {
-      tryRequestIosPermission(true);
     };
 
     const onIosClickPermission = () => {
@@ -746,22 +723,13 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
         horizonBandRef.current.style.opacity = clamp(cfg.glowIntensity * 0.65, 0, 1).toFixed(3);
       }
 
-      if (gridLayerRef.current) {
-        const gx = (nx * -width * (isCompact ? 0.06 : 0.03) * pStr).toFixed(1);
-        const gy = (ny * -height * (isCompact ? 0.05 : 0.025) * pStr - scrollNorm * 0.08).toFixed(1);
-        const rotX = (ny * -6.5 * Math.min(pStr, 1.4)).toFixed(2);
-        const rotY = (nx * 6.5 * Math.min(pStr, 1.4)).toFixed(2);
-        gridLayerRef.current.style.transform = `perspective(900px) translate3d(${gx}px, ${gy}px, 0) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.14)`;
-        gridLayerRef.current.style.opacity = clamp(cfg.gridOpacity * 1.15, 0, 0.7).toFixed(3);
-      }
-
       if (tiltHaloRef.current) {
-        const thX = (nx * width * (isCompact ? 0.34 : 0.22) * pStr).toFixed(1);
-        const thY = (ny * height * (isCompact ? 0.28 : 0.18) * pStr).toFixed(1);
+        const thX = (nx * width * (isCompact ? 0.36 : 0.24) * pStr).toFixed(1);
+        const thY = (ny * height * (isCompact ? 0.3 : 0.2) * pStr).toFixed(1);
         tiltHaloRef.current.style.transform = `translate3d(${thX}px, ${thY}px, 0)`;
         tiltHaloRef.current.style.opacity =
           cfg.enabled && cfg.spotlightEnabled
-            ? clamp(cfg.glowIntensity * (isCompact ? 0.68 : 0.42), 0, 0.85).toFixed(3)
+            ? clamp(cfg.glowIntensity * (isCompact ? 0.72 : 0.48), 0, 0.85).toFixed(3)
             : '0';
       }
 
@@ -896,7 +864,6 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
       window.removeEventListener('touchmove', onTouchMoveParallax);
       removeIosPermissionListeners();
       stopGenericSensors();
-      manualEnableRef.current = null;
       if (gyroAttached) {
         window.removeEventListener('deviceorientation', onDeviceOrientation);
         window.removeEventListener('deviceorientationabsolute', onDeviceOrientationAbsolute);
@@ -971,37 +938,21 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
         }}
       />
 
-      {/* Plane 6: Subtle 3D Tilt Dot-Grid Depth Layer (makes gyro/tilt unmistakably tactile) */}
-      <div
-        ref={gridLayerRef}
-        className="absolute -inset-[10%] will-change-transform"
-        style={{
-          opacity: clamp(resolved.gridOpacity * 1.15, 0, 0.7),
-          backgroundImage:
-            'radial-gradient(rgba(244,244,245,0.28) 1.1px, transparent 1.1px)',
-          backgroundSize: '36px 36px',
-          maskImage:
-            'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.92) 12%, rgba(0,0,0,0.35) 58%, transparent 86%)',
-          WebkitMaskImage:
-            'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0.92) 12%, rgba(0,0,0,0.35) 58%, transparent 86%)',
-        }}
-      />
-
-      {/* Plane 7: Responsive Center Tilt Key Halo (clearly tracks phone/tablet tilt & desktop cursor) */}
+      {/* Plane 6: Responsive Center Tilt Key Halo (tracks phone/tablet tilt & desktop cursor) */}
       <div
         ref={tiltHaloRef}
         className="absolute left-1/2 top-[38%] -ml-[38vw] -mt-[38vw] w-[76vw] h-[76vw] md:w-[44vw] md:h-[44vw] md:-ml-[22vw] md:-mt-[22vw] rounded-full will-change-transform"
         style={{
           opacity:
             resolved.enabled && resolved.spotlightEnabled
-              ? clamp(resolved.glowIntensity * 0.55, 0, 0.85)
+              ? clamp(resolved.glowIntensity * 0.58, 0, 0.85)
               : 0,
           background:
-            'radial-gradient(circle closest-side, rgba(220,38,38,0.26) 0%, rgba(153,27,27,0.12) 44%, transparent 100%)',
+            'radial-gradient(circle closest-side, rgba(220,38,38,0.28) 0%, rgba(153,27,27,0.12) 44%, transparent 100%)',
         }}
       />
 
-      {/* Plane 8: Very Soft Pointer Wash (desktop mouse only, no bright core) */}
+      {/* Plane 7: Very Soft Pointer Wash (desktop mouse only, no bright core) */}
       <div
         ref={spotlightLayerRef}
         className="hidden lg:block absolute top-0 left-0 w-[640px] h-[640px] rounded-full"
@@ -1016,7 +967,7 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
         }}
       />
 
-      {/* Plane 9: Crisp Retina Micro-Particle Dust Canvas (no glowing spotlight orbs) */}
+      {/* Plane 8: Crisp Retina Micro-Particle Dust Canvas (no glowing spotlight orbs) */}
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-100" />
 
         {/* Subtle Vignette Framing */}
@@ -1028,28 +979,6 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
           }}
         />
       </div>
-
-      {/* iOS/iPadOS Motion Permission Pill — only rendered when Safari explicitly requires a button tap */}
-      {showIosMotionPrompt && resolved.enabled && (
-        <div className="fixed bottom-4 left-4 z-40 flex items-center gap-1.5 rounded-full bg-zinc-950/90 border border-zinc-700/80 shadow-xl px-3 py-1.5 backdrop-blur-md print:hidden">
-          <button
-            type="button"
-            onClick={() => manualEnableRef.current?.()}
-            className="flex items-center gap-1.5 text-[11px] font-mono text-zinc-100 hover:text-red-300 cursor-pointer"
-          >
-            <Compass className="w-3.5 h-3.5 text-red-400" />
-            <span>Enable Tilt</span>
-          </button>
-          <button
-            type="button"
-            aria-label="Dismiss tilt prompt"
-            onClick={() => setShowIosMotionPrompt(false)}
-            className="p-0.5 text-zinc-500 hover:text-zinc-200 cursor-pointer"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        </div>
-      )}
     </>
   );
 };
