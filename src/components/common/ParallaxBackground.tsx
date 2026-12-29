@@ -34,8 +34,8 @@ function createDustMotes(count: number, width: number, height: number): DustMote
       y: Math.random() * height,
       size: 1.0 + depth * 1.15,
       depth,
-      driftX: (Math.random() - 0.5) * 0.22 * depth,
-      driftY: -(0.12 + Math.random() * 0.22) * depth,
+      driftX: (Math.random() - 0.5) * 0.3 * depth,
+      driftY: -(0.32 + Math.random() * 0.42) * depth,
       alpha: 0.28 + depth * 0.28,
       hue,
       phase: Math.random() * Math.PI * 2,
@@ -95,14 +95,20 @@ export function resolveParallaxSettings(
   };
 }
 
+function shortestAngleDelta(angle: number, reference: number): number {
+  let delta = ((angle - reference + 540) % 360) - 180;
+  if (delta < -180) delta += 360;
+  return delta;
+}
+
 export function mapGyroToNormalized(
   beta: number,
   gamma: number,
   screenAngle: number,
   baseline: { beta: number; gamma: number }
 ): { nx: number; ny: number } {
-  const relBeta = beta - baseline.beta;
-  const relGamma = gamma - baseline.gamma;
+  const relBeta = shortestAngleDelta(beta, baseline.beta);
+  const relGamma = shortestAngleDelta(gamma, baseline.gamma);
   const normalizedAngle = ((screenAngle % 360) + 360) % 360;
 
   let rawX = relGamma;
@@ -235,10 +241,14 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let lastInputMode: 'pointer' | 'gyro' = hasTouchCapability ? 'gyro' : 'pointer';
+    let lastInputMode: 'pointer' | 'gyro' | 'touch' = hasTouchCapability ? 'gyro' : 'pointer';
     let sensorDetected = false;
-    let lastOrientationTs = 0;
-    let lastGenericSensorTs = 0;
+    let lastDeviceOrientTs = 0;
+    let lastDeviceOrientAbsTs = 0;
+    let lastGenericOrientTs = 0;
+    let lastGenericAccelTs = 0;
+    let lastMotionTs = 0;
+    let mountTs = Date.now();
 
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d', { alpha: true }) || null;
@@ -261,8 +271,8 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
     resizeCanvas();
 
     const getEffectiveMoteCount = (cfg: ParallaxSettings) => {
-      if (width < 768) return Math.min(54, Math.max(34, Math.round(cfg.motesCount)));
-      if (width < 1024 || isNonDesktop) return Math.min(64, Math.round(cfg.motesCount * 1.1));
+      if (width < 768) return Math.min(20, Math.round(cfg.motesCount * 0.65));
+      if (width < 1024 || isNonDesktop) return Math.min(28, Math.round(cfg.motesCount * 0.8));
       return cfg.motesCount;
     };
 
@@ -285,101 +295,113 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
       scrollY: window.scrollY || 0,
     };
 
-    const gyroBaseline = { beta: 45, gamma: 0, initialized: false, samples: 0 };
-    const accelBaseline = { x: 0, y: 0, initialized: false, samples: 0 };
+    // Independent baselines per sensor source so APIs never fight over different coordinate frames
+    const deviceOrientBaseline = { beta: 45, gamma: 0, initialized: false };
+    const deviceOrientAbsBaseline = { beta: 45, gamma: 0, initialized: false };
+    const genericOrientBaseline = { beta: 45, gamma: 0, initialized: false };
+    const accelBaseline = { x: 0, y: 0, initialized: false };
+    const genericAccelBaseline = { x: 0, y: 0, initialized: false };
     let screenAngle = getScreenOrientationAngle();
-    let primaryGyroMoved = false;
 
-    const onOrientationChange = () => {
+    const resetBaselines = () => {
       screenAngle = getScreenOrientationAngle();
-      gyroBaseline.initialized = false;
-      gyroBaseline.samples = 0;
+      deviceOrientBaseline.initialized = false;
+      deviceOrientAbsBaseline.initialized = false;
+      genericOrientBaseline.initialized = false;
       accelBaseline.initialized = false;
-      accelBaseline.samples = 0;
+      genericAccelBaseline.initialized = false;
     };
 
-    const handleOrientationReading = (beta: number, gamma: number, isPrimary: boolean) => {
+    const onOrientationChange = () => {
+      resetBaselines();
+    };
+
+    const applyGyroTarget = (
+      beta: number,
+      gamma: number,
+      baseline: { beta: number; gamma: number; initialized: boolean }
+    ) => {
       if (!hasTouchCapability) return;
-      if (beta === 0 && gamma === 0 && !gyroBaseline.initialized) return;
+      // Ignore dummy (0,0) frames immediately after mount before hardware settles
+      if (beta === 0 && gamma === 0 && !baseline.initialized && Date.now() - mountTs < 600) {
+        return;
+      }
 
       sensorDetected = true;
-
-      if (!gyroBaseline.initialized) {
-        gyroBaseline.samples += 1;
-        if (gyroBaseline.samples < 2) {
-          gyroBaseline.beta = beta;
-          gyroBaseline.gamma = gamma;
-          return;
-        }
-        gyroBaseline.beta = (gyroBaseline.beta + beta) * 0.5;
-        gyroBaseline.gamma = (gyroBaseline.gamma + gamma) * 0.5;
-        gyroBaseline.initialized = true;
-        return;
-      }
-
-      const deltaBeta = Math.abs(beta - gyroBaseline.beta);
-      const deltaGamma = Math.abs(gamma - gyroBaseline.gamma);
-      if (deltaBeta > 0.12 || deltaGamma > 0.12) {
-        lastOrientationTs = Date.now();
-        if (isPrimary) primaryGyroMoved = true;
-      } else if (Date.now() - lastOrientationTs > 1500) {
-        return;
-      }
-
       lastInputMode = 'gyro';
-      const mapped = mapGyroToNormalized(beta, gamma, screenAngle, gyroBaseline);
+
+      if (!baseline.initialized) {
+        baseline.beta = beta;
+        baseline.gamma = gamma;
+        baseline.initialized = true;
+        return;
+      }
+
+      const mapped = mapGyroToNormalized(beta, gamma, screenAngle, baseline);
       target.nx = mapped.nx;
       target.ny = mapped.ny;
     };
 
+    const applyAccelTarget = (
+      ax: number,
+      ay: number,
+      baseline: { x: number; y: number; initialized: boolean }
+    ) => {
+      if (!hasTouchCapability) return;
+      sensorDetected = true;
+      lastInputMode = 'gyro';
+
+      if (!baseline.initialized) {
+        baseline.x = ax;
+        baseline.y = ay;
+        baseline.initialized = true;
+        return;
+      }
+
+      const mapped = mapAccelToNormalized(ax, ay, screenAngle, baseline);
+      target.nx = mapped.nx;
+      target.ny = mapped.ny;
+    };
+
+    const hasActiveOrientSource = (now: number) =>
+      now - lastDeviceOrientTs < 1200 ||
+      now - lastDeviceOrientAbsTs < 1200 ||
+      now - lastGenericOrientTs < 1200;
+
+    // Priority 1: standard deviceorientation
     const onDeviceOrientation = (e: DeviceOrientationEvent) => {
       if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return;
       if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
-      handleOrientationReading(e.beta, e.gamma, true);
+      if (e.beta === 0 && e.gamma === 0 && !deviceOrientBaseline.initialized) {
+        return;
+      }
+      lastDeviceOrientTs = Date.now();
+      applyGyroTarget(e.beta, e.gamma, deviceOrientBaseline);
     };
 
+    // Priority 2: deviceorientationabsolute
     const onDeviceOrientationAbsolute = (e: Event) => {
-      if (primaryGyroMoved && Date.now() - lastOrientationTs < 1000) return;
+      const now = Date.now();
+      if (now - lastDeviceOrientTs < 1200) return;
       const oe = e as DeviceOrientationEvent;
       if (typeof oe.beta !== 'number' || typeof oe.gamma !== 'number') return;
       if (!Number.isFinite(oe.beta) || !Number.isFinite(oe.gamma)) return;
-      handleOrientationReading(oe.beta, oe.gamma, false);
-    };
-
-    const handleAccelReading = (ax: number, ay: number) => {
-      if (!hasTouchCapability) return;
-      if (Date.now() - lastOrientationTs < 1000) return;
-
-      sensorDetected = true;
-
-      if (!accelBaseline.initialized) {
-        accelBaseline.samples += 1;
-        if (accelBaseline.samples < 2) {
-          accelBaseline.x = ax;
-          accelBaseline.y = ay;
-          return;
-        }
-        accelBaseline.x = (accelBaseline.x + ax) * 0.5;
-        accelBaseline.y = (accelBaseline.y + ay) * 0.5;
-        accelBaseline.initialized = true;
+      if (oe.beta === 0 && oe.gamma === 0 && !deviceOrientAbsBaseline.initialized) {
         return;
       }
-
-      const mapped = mapAccelToNormalized(ax, ay, screenAngle, accelBaseline);
-      if (Math.abs(mapped.nx) > 0.02 || Math.abs(mapped.ny) > 0.02) {
-        lastInputMode = 'gyro';
-      }
-      target.nx = mapped.nx;
-      target.ny = mapped.ny;
+      lastDeviceOrientAbsTs = now;
+      applyGyroTarget(oe.beta, oe.gamma, deviceOrientAbsBaseline);
     };
 
+    // Priority 4: devicemotion (accelerometer fallback for devices without gyroscope)
     const onDeviceMotion = (e: DeviceMotionEvent) => {
-      if (!hasTouchCapability) return;
-      if (Date.now() - lastGenericSensorTs < 500) return;
+      const now = Date.now();
+      if (hasActiveOrientSource(now) || now - lastGenericAccelTs < 1200) return;
       const acc = e.accelerationIncludingGravity;
       if (!acc || typeof acc.x !== 'number' || typeof acc.y !== 'number') return;
       if (!Number.isFinite(acc.x) || !Number.isFinite(acc.y)) return;
-      handleAccelReading(acc.x, acc.y);
+      lastMotionTs = now;
+      applyAccelTarget(acc.x, acc.y, accelBaseline);
     };
 
     // Automatic Generic Sensor API support for Android Chrome, Samsung Internet, Edge, Brave
@@ -410,10 +432,12 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
         try {
           const sensor = new Ctor({ frequency: 60 });
           sensor.addEventListener('reading', () => {
-            if (typeof sensor.x === 'number' && typeof sensor.y === 'number') {
-              lastGenericSensorTs = Date.now();
-              handleAccelReading(sensor.x, sensor.y);
-            }
+            const now = Date.now();
+            if (typeof sensor.x !== 'number' || typeof sensor.y !== 'number') return;
+            if (!Number.isFinite(sensor.x) || !Number.isFinite(sensor.y)) return;
+            if (hasActiveOrientSource(now)) return;
+            lastGenericAccelTs = now;
+            applyAccelTarget(sensor.x, sensor.y, genericAccelBaseline);
           });
           sensor.addEventListener('error', () => {
             // Silently ignore when sensor hardware is absent or blocked
@@ -426,14 +450,13 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
         }
       };
 
-      if (!tryStartAccel(win.GravitySensor)) {
-        tryStartAccel(win.Accelerometer);
-      }
-
+      // Priority 3: RelativeOrientationSensor (when deviceorientation* is absent)
       if (win.RelativeOrientationSensor) {
         try {
           const orient = new win.RelativeOrientationSensor({ frequency: 60 });
           orient.addEventListener('reading', () => {
+            const now = Date.now();
+            if (now - lastDeviceOrientTs < 1200 || now - lastDeviceOrientAbsTs < 1200) return;
             const q = orient.quaternion;
             if (!q || q.length < 4) return;
             const [qx, qy, qz, qw] = q;
@@ -442,8 +465,9 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
             const beta = (Math.atan2(sinp, cosp) * 180) / Math.PI;
             const sinr = clamp(2 * (qw * qy - qz * qx), -1, 1);
             const gamma = (Math.asin(sinr) * 180) / Math.PI;
-            lastGenericSensorTs = Date.now();
-            handleOrientationReading(beta, gamma, true);
+            if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+            lastGenericOrientTs = now;
+            applyGyroTarget(beta, gamma, genericOrientBaseline);
           });
           orient.addEventListener('error', () => {
             // Silently ignore when sensor hardware is absent or blocked
@@ -453,6 +477,10 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
         } catch {
           // Silently ignore when sensor hardware is absent or blocked
         }
+      }
+
+      if (!tryStartAccel(win.GravitySensor)) {
+        tryStartAccel(win.Accelerometer);
       }
     };
 
@@ -478,16 +506,19 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
       startGenericSensors();
     };
 
-    // Silent gesture permission hook exclusively for iOS/iPadOS (no visible button)
+    // Silent gesture permission hook for iOS/iPadOS Safari 13+
+    // Only remove listeners once permission is explicitly granted or denied on a real click/tap (never on scroll swipes).
     let permissionResolved = false;
     let requestInFlight = false;
+    let touchStartPos: { x: number; y: number } | null = null;
 
     const removeIosPermissionListeners = () => {
-      window.removeEventListener('click', requestIosPermissionOnGesture, true);
-      window.removeEventListener('touchend', requestIosPermissionOnGesture, true);
+      window.removeEventListener('click', onIosClickPermission, true);
+      window.removeEventListener('touchstart', onIosTouchStart, true);
+      window.removeEventListener('touchend', onIosTouchEndPermission, true);
     };
 
-    const requestIosPermissionOnGesture = () => {
+    const tryRequestIosPermission = (isExplicitClick: boolean) => {
       if (!hasTouchCapability || permissionResolved || requestInFlight) return;
       const primaryReq = iosOrientationPermission || iosMotionPermission;
       if (!primaryReq) {
@@ -511,26 +542,73 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
             permissionResolved = true;
             requestInFlight = false;
             removeIosPermissionListeners();
+            resetBaselines();
             attachSensorListeners(true);
             return;
           }
           if (iosOrientationPermission && iosMotionPermission) {
             return iosMotionPermission().then((motionRes) => {
               requestInFlight = false;
-              permissionResolved = true;
-              removeIosPermissionListeners();
               if (motionRes === 'granted') {
+                permissionResolved = true;
+                removeIosPermissionListeners();
+                resetBaselines();
                 attachSensorListeners(true);
+              } else if (isExplicitClick) {
+                permissionResolved = true;
+                removeIosPermissionListeners();
               }
             });
           }
           requestInFlight = false;
-          permissionResolved = true;
-          removeIosPermissionListeners();
+          if (isExplicitClick) {
+            permissionResolved = true;
+            removeIosPermissionListeners();
+          }
         })
         .catch(() => {
           requestInFlight = false;
         });
+    };
+
+    const onIosClickPermission = () => {
+      tryRequestIosPermission(true);
+    };
+
+    const onIosTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 1) {
+        touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      } else {
+        touchStartPos = null;
+      }
+    };
+
+    const onIosTouchEndPermission = (e: TouchEvent) => {
+      if (!touchStartPos || e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - touchStartPos.x;
+      const dy = e.changedTouches[0].clientY - touchStartPos.y;
+      touchStartPos = null;
+      // Only request permission on a genuine tap, never during a scroll/swipe gesture
+      if (Math.hypot(dx, dy) < 12) {
+        tryRequestIosPermission(false);
+      }
+    };
+
+    // Seamless touch parallax fallback when hardware sensors are unavailable or blocked by iframe policy
+    const onTouchMoveParallax = (e: TouchEvent) => {
+      if (!hasTouchCapability || prefersReducedMotion || e.touches.length === 0) return;
+      const now = Date.now();
+      const anySensorFresh =
+        hasActiveOrientSource(now) ||
+        now - lastGenericAccelTs < 1500 ||
+        now - lastMotionTs < 1500;
+      if (anySensorFresh) return;
+      const touch = e.touches[0];
+      lastInputMode = 'touch';
+      target.px = touch.clientX;
+      target.py = touch.clientY;
+      target.nx = (touch.clientX / Math.max(width, 1)) * 2 - 1;
+      target.ny = (touch.clientY / Math.max(height, 1)) * 2 - 1;
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -557,13 +635,18 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
 
     if (hasTouchCapability) {
       window.addEventListener('orientationchange', onOrientationChange, { passive: true });
+      window.addEventListener('touchmove', onTouchMoveParallax, { passive: true });
       attachSensorListeners();
       if (iosOrientationPermission || iosMotionPermission) {
-        window.addEventListener('click', requestIosPermissionOnGesture, {
+        window.addEventListener('click', onIosClickPermission, {
           capture: true,
           passive: true,
         });
-        window.addEventListener('touchend', requestIosPermissionOnGesture, {
+        window.addEventListener('touchstart', onIosTouchStart, {
+          capture: true,
+          passive: true,
+        });
+        window.addEventListener('touchend', onIosTouchEndPermission, {
           capture: true,
           passive: true,
         });
@@ -582,26 +665,26 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
     const applyTransforms = (cfg: ParallaxSettings) => {
       const motionScale = prefersReducedMotion ? 0.45 : 1;
       const isCompact = width < 1024;
-      // On mobile/tablet, only apply tilt motion if an actual hardware sensor reading was detected
-      const tiltActive = lastInputMode === 'pointer' || sensorDetected;
-      const pStr = cfg.enabled && tiltActive ? cfg.pointerStrength * motionScale : 0;
+      const parallaxActive =
+        lastInputMode === 'pointer' || lastInputMode === 'touch' || sensorDetected;
+      const pStr = cfg.enabled && parallaxActive ? cfg.pointerStrength * motionScale : 0;
       const sStr = cfg.enabled ? cfg.scrollStrength * motionScale : 0;
       const scrollNorm = Math.min(current.scrollY, 2400) * sStr;
 
-      const nx = tiltActive ? clamp(current.nx, -1.15, 1.15) : 0;
-      const ny = tiltActive ? clamp(current.ny, -1.15, 1.15) : 0;
+      const nx = parallaxActive ? clamp(current.nx, -1.15, 1.15) : 0;
+      const ny = parallaxActive ? clamp(current.ny, -1.15, 1.15) : 0;
 
-      // Viewport-proportional travel so tilt motion reads strongly on phones, tablets, and desktops
-      const travelX = width * (isCompact ? 0.44 : 0.26) * pStr;
-      const travelY = height * (isCompact ? 0.22 : 0.16) * pStr;
+      // Viewport-proportional travel so tilt & touch motion read clearly on phones, tablets, and desktops
+      const travelX = width * (isCompact ? 0.46 : 0.26) * pStr;
+      const travelY = height * (isCompact ? 0.26 : 0.16) * pStr;
 
-      const sx = (nx * -travelX).toFixed(1);
-      const sy = (ny * -travelY - scrollNorm * 0.12).toFixed(1);
-      const rot = (-24 + nx * 16 * Math.min(pStr, 1.6)).toFixed(2);
+      const sx = (nx * -travelX * 0.72).toFixed(1);
+      const sy = (ny * -travelY * 0.68 - scrollNorm * 0.1).toFixed(1);
+      const rot = (-12 + nx * 4 * Math.min(pStr, 1.5)).toFixed(2);
 
-      const s2x = (nx * travelX * 0.95).toFixed(1);
-      const s2y = (ny * travelY * 0.78 - scrollNorm * 0.16).toFixed(1);
-      const rot2 = (28 + nx * -18 * Math.min(pStr, 1.6)).toFixed(2);
+      const s2x = (nx * travelX * 0.68).toFixed(1);
+      const s2y = (ny * travelY * 0.62 - scrollNorm * 0.14).toFixed(1);
+      const rot2 = (8 + nx * -4 * Math.min(pStr, 1.5)).toFixed(2);
 
       const kx = (nx * -travelX * 0.85).toFixed(1);
       const ky = (ny * -travelY * 0.92 - scrollNorm * 0.14).toFixed(1);
@@ -609,20 +692,20 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
       const rx = (nx * travelX * 0.9).toFixed(1);
       const ry = (ny * travelY * 0.85 - scrollNorm * 0.1).toFixed(1);
 
-      const hx = (nx * travelX * 0.55).toFixed(1);
-      const hy = (ny * travelY * 1.1 - scrollNorm * 0.08).toFixed(1);
+      const hx = (nx * travelX * 0.5).toFixed(1);
+      const hy = (ny * travelY * 0.75 - scrollNorm * 0.08).toFixed(1);
 
       const px = (current.px - 320).toFixed(0);
       const py = (current.py - 320).toFixed(0);
 
       if (shaftLayerRef.current) {
         shaftLayerRef.current.style.transform = `translate3d(${sx}px, ${sy}px, 0) rotate(${rot}deg)`;
-        shaftLayerRef.current.style.opacity = clamp(0.92 * cfg.glowIntensity, 0, 1).toFixed(3);
+        shaftLayerRef.current.style.opacity = clamp(0.75 * cfg.glowIntensity, 0, 1).toFixed(3);
       }
 
       if (secondaryShaftLayerRef.current) {
         secondaryShaftLayerRef.current.style.transform = `translate3d(${s2x}px, ${s2y}px, 0) rotate(${rot2}deg)`;
-        secondaryShaftLayerRef.current.style.opacity = clamp(0.8 * cfg.glowIntensity, 0, 1).toFixed(3);
+        secondaryShaftLayerRef.current.style.opacity = clamp(0.68 * cfg.glowIntensity, 0, 1).toFixed(3);
       }
 
       if (keyGlowLayerRef.current) {
@@ -637,7 +720,7 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
 
       if (horizonBandRef.current) {
         horizonBandRef.current.style.transform = `translate3d(${hx}px, ${hy}px, 0)`;
-        horizonBandRef.current.style.opacity = clamp(cfg.glowIntensity * 0.85, 0, 1).toFixed(3);
+        horizonBandRef.current.style.opacity = clamp(cfg.glowIntensity * 0.65, 0, 1).toFixed(3);
       }
 
       if (spotlightLayerRef.current && lastInputMode === 'pointer') {
@@ -665,16 +748,17 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
 
       const motionScale = prefersReducedMotion ? 0.45 : 1;
       const isCompact = width < 1024;
-      const tiltActive = lastInputMode === 'pointer' || sensorDetected;
-      const pStr = cfg.enabled && tiltActive ? cfg.pointerStrength * motionScale : 0;
+      const parallaxActive =
+        lastInputMode === 'pointer' || lastInputMode === 'touch' || sensorDetected;
+      const pStr = cfg.enabled && parallaxActive ? cfg.pointerStrength * motionScale : 0;
       const sStr = cfg.enabled ? cfg.scrollStrength * motionScale : 0;
       const glowScale = clamp(0.7 + cfg.glowIntensity * 0.4, 0.4, 1.25);
 
-      const shiftX = width * (isCompact ? 0.36 : 0.2) * pStr;
-      const shiftY = height * (isCompact ? 0.22 : 0.14) * pStr;
+      const shiftX = width * (isCompact ? 0.38 : 0.2) * pStr;
+      const shiftY = height * (isCompact ? 0.24 : 0.14) * pStr;
 
       for (const m of motes) {
-        if (cfg.enabled && tiltActive) {
+        if (cfg.enabled) {
           m.x += m.driftX * dtScale;
           m.y += m.driftY * dtScale;
         }
@@ -690,7 +774,7 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
         );
 
         const twinkle =
-          !cfg.enabled || !tiltActive ? 1 : 0.7 + Math.sin(time * 0.025 + m.phase) * 0.3;
+          !cfg.enabled ? 1 : 0.7 + Math.sin(time * 0.025 + m.phase) * 0.3;
         const alpha = Math.min(0.72, m.alpha * twinkle * glowScale);
 
         if (m.hue === 'crimson') {
@@ -766,6 +850,7 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
       document.removeEventListener('mouseleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('orientationchange', onOrientationChange);
+      window.removeEventListener('touchmove', onTouchMoveParallax);
       removeIosPermissionListeners();
       stopGenericSensors();
       if (gyroAttached) {
@@ -781,39 +866,39 @@ const ParallaxBackgroundInner: React.FC<ParallaxBackgroundProps> = ({ settings }
       aria-hidden="true"
       className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#050505] print:hidden"
     >
-      {/* Plane 1: Primary Viewport-Scaled Diagonal Crimson Beam (zero squares, zero spotlight dots) */}
+      {/* Plane 1: Soft Upper-Right Crimson Ambient Pool (no sharp beams or crossing X) */}
       <div
         ref={shaftLayerRef}
-        className="absolute -top-[35vh] left-1/2 -ml-[26vw] md:-ml-[20vw] w-[52vw] md:w-[40vw] h-[170vh]"
+        className="absolute -top-[22vh] -right-[14vw] w-[72vw] md:w-[58vw] h-[72vh] rounded-full"
         style={{
           willChange: 'transform',
-          opacity: clamp(0.92 * resolved.glowIntensity, 0, 1),
+          opacity: clamp(0.75 * resolved.glowIntensity, 0, 1),
           background:
-            'linear-gradient(90deg, transparent 0%, rgba(153,27,27,0.18) 26%, rgba(220,38,38,0.34) 50%, rgba(153,27,27,0.14) 74%, transparent 100%)',
+            'radial-gradient(ellipse closest-side, rgba(185,28,28,0.22) 0%, rgba(127,29,29,0.10) 48%, transparent 100%)',
         }}
       />
 
-      {/* Plane 2: Secondary Counter-Shifting Deep Ruby/Slate Beam */}
+      {/* Plane 2: Subtle Lower-Left Deep Ruby/Charcoal Atmospheric Pool */}
       <div
         ref={secondaryShaftLayerRef}
-        className="absolute -top-[40vh] left-1/2 -ml-[20vw] md:-ml-[16vw] w-[40vw] md:w-[32vw] h-[180vh]"
+        className="absolute -bottom-[24vh] -left-[16vw] w-[76vw] md:w-[60vw] h-[70vh] rounded-full"
         style={{
           willChange: 'transform',
-          opacity: clamp(0.8 * resolved.glowIntensity, 0, 1),
+          opacity: clamp(0.68 * resolved.glowIntensity, 0, 1),
           background:
-            'linear-gradient(90deg, transparent 0%, rgba(82,82,91,0.18) 24%, rgba(185,28,28,0.28) 52%, rgba(63,63,70,0.14) 78%, transparent 100%)',
+            'radial-gradient(ellipse closest-side, rgba(127,29,29,0.18) 0%, rgba(63,63,70,0.12) 52%, transparent 100%)',
         }}
       />
 
-      {/* Plane 3: Horizontal/Diagonal Horizon Sweep Band */}
+      {/* Plane 3: Soft Wide Horizon Ambient Glow */}
       <div
         ref={horizonBandRef}
-        className="absolute top-[28vh] -left-[30vw] w-[160vw] h-[44vh]"
+        className="absolute top-[18vh] -left-[18vw] w-[136vw] h-[64vh] rounded-full"
         style={{
           willChange: 'transform',
-          opacity: clamp(0.85 * resolved.glowIntensity, 0, 1),
+          opacity: clamp(0.65 * resolved.glowIntensity, 0, 1),
           background:
-            'linear-gradient(180deg, transparent 0%, rgba(127,29,29,0.20) 48%, rgba(69,10,10,0.10) 76%, transparent 100%)',
+            'radial-gradient(ellipse closest-side, rgba(127,29,29,0.12) 0%, rgba(69,10,10,0.05) 54%, transparent 100%)',
         }}
       />
 

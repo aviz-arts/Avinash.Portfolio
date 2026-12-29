@@ -280,7 +280,7 @@ export const DEFAULT_PARALLAX_SETTINGS: ParallaxSettings = {
   glowIntensity: 1.0,
   spotlightEnabled: true,
   motesEnabled: true,
-  motesCount: 46,
+  motesCount: 28,
   smoothing: 0.06,
 };
 
