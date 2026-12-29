@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1795683582053,
+  "updatedAt": 1798522136952,
   "projects": [
     {
       "id": "district-7-cyberpunk",
@@ -839,6 +839,17 @@
       "player",
       "slider"
     ],
+    "parallaxSettings": {
+      "enabled": true,
+      "pointerStrength": 1,
+      "scrollStrength": 1,
+      "gridOpacity": 0.58,
+      "glowIntensity": 1,
+      "spotlightEnabled": true,
+      "motesEnabled": true,
+      "motesCount": 46,
+      "smoothing": 0.06
+    },
     "footerName": "Avinash",
     "footerRole": "Game Designer | Lighting Artist",
     "footerCopyright": "Avinash. All rights reserved.",
