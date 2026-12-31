@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798725414860,
+  "updatedAt": 1798727852241,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -238,7 +238,6 @@
     "contactShowSocials": true,
     "contactShowLocation": true,
     "contactHiddenSocials": [
-      "youtube",
       "github"
     ],
     "homeDownloadResumeCtaText": "Download Resume",
