@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": 1798722520142,
+  "updatedAt": 1798724513698,
   "projects": [
     {
       "id": "project-1798722297934",
       "title": "The  Café",
-      "subtitle": "Warm & Cosy ambience",
+      "subtitle": "Warm & Cosy Ambience",
       "category": "lighting",
       "engine": "Unreal Engine 5",
       "role": "Lead Game Designer",
