@@ -133,21 +133,12 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
       {/* Card Content */}
       <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between gap-4 min-w-0">
         <div className="min-w-0 space-y-1">
-          {/* Title + Engine on one balanced row */}
-          <div className="flex items-baseline justify-between gap-3 min-w-0">
-            <h3
-              onClick={() => onSelect(project)}
-              className="text-lg font-display font-semibold text-zinc-100 group-hover:text-red-400 transition-colors cursor-pointer truncate min-w-0"
-            >
-              {project.title}
-            </h3>
-
-            {project.engine?.trim() && (
-              <span className="text-[11px] font-mono text-zinc-400 whitespace-nowrap shrink-0">
-                {project.engine.trim()}
-              </span>
-            )}
-          </div>
+          <h3
+            onClick={() => onSelect(project)}
+            className="text-lg font-display font-semibold text-zinc-100 group-hover:text-red-400 transition-colors cursor-pointer truncate min-w-0"
+          >
+            {project.title}
+          </h3>
 
           {(project.subtitle?.trim() || project.summary?.trim()) && (
             <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
