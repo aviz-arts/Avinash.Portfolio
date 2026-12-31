@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798721569286,
+  "updatedAt": 1798721573005,
   "projects": [
     {
       "id": "vanguard-outpost-14",
@@ -305,112 +305,6 @@
         "Unreal Engine 5"
       ],
       "dummySceneStyle": "ruins"
-    },
-    {
-      "id": "titan-rail-turret",
-      "title": "Titan Orbital Rail Turret",
-      "subtitle": "Kinetic Weapon Systems & PBR Look-Dev",
-      "category": "lighting",
-      "engine": "Unreal Engine 5.4 / Marmoset 4",
-      "role": "Game Designer & Technical Look-Dev Artist",
-      "year": "2024",
-      "duration": "3 Months",
-      "featured": false,
-      "heroType": "interactive",
-      "summary": "An interactive modular orbital defense turret prototype featuring mechanical firing loops, recoil animation states, and thermal heat management, presented with studio-grade PBR look-dev lighting.",
-      "creativeIntent": "Emphasize the mechanical mass, lethal precision, and player feedback loops through sculpted softbox rim highlights and sharp specular reflections along beveled armor edges.",
-      "technicalChallenge": "Accurate specular grazing response across mixed anisotropic brushed metals, tempered titanium heat staining, and coated multi-layer optics.",
-      "solution": "Implemented calibrated GGX microfacet distribution with anisotropy channels, paired with physical camera shutter and aperture settings.",
-      "gameplayDesign": {
-        "coreLoop": "Target Radar Vector → Charge Kinetic Rail → Discharge High-Yield Slug → Vent Thermal Coils → Rotate Mount",
-        "playerVerbs": [
-          "Azimuth/Elevation Aim",
-          "Overcharge Capacitor",
-          "Thermal Purge Vent",
-          "Target Lock"
-        ],
-        "progressionEconomy": "Thermal heat buildup limits rapid fire; manual flush vents create vulnerability windows",
-        "feelAndJuice": "Heavy rotational inertia, kinetic barrel recoil damping, and glowing red heat-dispersion venting VFX"
-      },
-      "lightingSetup": {
-        "keyLight": "Softbox Key Light with rectangular falloff (5400K)",
-        "fillBounce": "Cool platinum fill panel at 45% key intensity",
-        "volumetricFog": "Minimal studio dust motes",
-        "colorPalette": [
-          "#ffffff",
-          "#ef4444",
-          "#71717a",
-          "#050505"
-        ],
-        "exposureEV": "EV 9.0 (Studio Precision)"
-      },
-      "levelDesign": {
-        "pacingNote": "Asset look-dev turntable presentation with exploded view mechanics",
-        "combatEncounters": 0,
-        "sightlines": "360-degree turntable silhouette read",
-        "verticalityLayers": 1,
-        "flowTopology": "Product showcase inspection"
-      },
-      "metrics": [
-        {
-          "label": "Core Mechanic",
-          "value": "Thermal Loop",
-          "detail": "Recoil, aim inertia & cooling cycle"
-        },
-        {
-          "label": "Polygon Count",
-          "value": "84,500",
-          "detail": "Sub-D hard surface geometry"
-        },
-        {
-          "label": "Texture Sets",
-          "value": "3 x 4K",
-          "detail": "Hull, Hydraulics, Optics"
-        },
-        {
-          "label": "Shader Model",
-          "value": "PBR Spec/Gloss",
-          "detail": "Physically calibrated energy conservation"
-        }
-      ],
-      "passes": [
-        {
-          "id": "final",
-          "name": "Studio Final Composite",
-          "description": "Studio lighting with softbox specular bevel reflections",
-          "type": "final",
-          "accentColor": "#ef4444"
-        },
-        {
-          "id": "clay",
-          "name": "Clay Lighting",
-          "description": "Monochrome diffuse pass highlighting form and silhouette",
-          "type": "clay",
-          "accentColor": "#ffffff"
-        },
-        {
-          "id": "normals",
-          "name": "Tangent Space Normals",
-          "description": "Panel seams, hex bolts, and bevel normal details",
-          "type": "normals",
-          "accentColor": "#71717a"
-        },
-        {
-          "id": "roughness",
-          "name": "Roughness Map",
-          "description": "Fingerprints, wear scratches, and brushed grain map",
-          "type": "roughness",
-          "accentColor": "#a1a1aa"
-        }
-      ],
-      "tags": [
-        "Game Design",
-        "Weapon Mechanics",
-        "Hero Prop",
-        "Look-Dev",
-        "Studio Lighting"
-      ],
-      "dummySceneStyle": "turret"
     }
   ],
   "profile": {
