@@ -6,7 +6,6 @@ import {
   Play,
   Compass,
   Zap,
-  ArrowRight,
   Edit3,
   ChevronLeft,
   ChevronRight,
@@ -25,7 +24,6 @@ interface ProjectDetailModalProps {
 export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   project,
   onClose,
-  onOpenInStudio,
   isOwner,
   onEdit,
 }) => {
@@ -64,15 +62,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
   const hasVideo = Boolean(project.customVideoUrl?.trim());
   const categoryLabel = project.category === 'lighting' ? 'Lighting' : 'Game Designs';
-
-  const studioSceneMap: Record<string, 'cyberpunk' | 'crypt' | 'turret'> = {
-    cyberpunk: 'cyberpunk',
-    crypt: 'crypt',
-    turret: 'turret',
-    scifi: 'cyberpunk',
-    derelict: 'cyberpunk',
-    ruins: 'crypt',
-  };
 
   const activeMediaTab =
     viewMode === 'video' && (hasVideo || galleryImages.length === 0) ? 'video' : 'image';
@@ -316,20 +305,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               )}
             </div>
           </div>
-        </div>
-
-        {/* Modal Footer */}
-        <div className="px-4 sm:px-6 py-3.5 border-t border-zinc-800/80 bg-zinc-900/80 flex flex-wrap items-center justify-end gap-3 shrink-0">
-          <button
-            onClick={() => {
-              onOpenInStudio(studioSceneMap[project.dummySceneStyle] || 'cyberpunk');
-              onClose();
-            }}
-            className="px-4 py-2 text-xs font-medium bg-red-600 hover:bg-red-500 text-white rounded-lg flex items-center gap-1.5 transition-colors font-sans shadow-sm shadow-red-600/30 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <span>Open in 3D Lighting Workbench</span>
-            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-          </button>
         </div>
       </div>
     </div>
