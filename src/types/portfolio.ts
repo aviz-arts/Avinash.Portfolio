@@ -60,6 +60,7 @@ export interface ProjectItem {
   tags: string[];
   dummySceneStyle: 'cyberpunk' | 'crypt' | 'scifi' | 'derelict' | 'ruins' | 'turret';
   customImageUrl?: string;
+  galleryImages?: string[];
   customVideoUrl?: string;
   comparisonLeftUrl?: string;
   comparisonRightUrl?: string;

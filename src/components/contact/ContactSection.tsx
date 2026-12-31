@@ -8,6 +8,7 @@ import {
   ExternalLink,
   MapPin,
   MessageSquare,
+  MessageCircle,
   Sparkles,
   Sliders,
   Trash2,
@@ -88,6 +89,8 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
 
   const email = resolveRecipientEmail(siteContent.contactEmail);
   const phone = siteContent.contactPhone ?? '+91 9361287193';
+  const dialNumber = phone.replace(/[^\d+]/g, '');
+  const whatsappNumber = phone.replace(/\D/g, '');
 
   const showEmailCard = siteContent.contactShowEmailCard !== false;
   const showPhoneCard = siteContent.contactShowPhoneCard !== false;
@@ -386,13 +389,26 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
       </div>
 
       <div className="pt-6 mt-4 border-t border-zinc-900 flex flex-wrap items-center justify-between gap-2">
-        <a
-          href={`tel:${phone.replace(/\s+/g, '')}`}
-          className="text-xs font-mono text-red-400 hover:text-red-300 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-        >
-          <span>Direct Dial / WhatsApp</span>
-          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-        </a>
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href={`tel:${dialNumber}`}
+            className="text-xs font-mono text-red-400 hover:text-red-300 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Phone className="w-3.5 h-3.5 shrink-0" />
+            <span>Direct Dial</span>
+          </a>
+          <span className="text-zinc-700 select-none" aria-hidden="true">/</span>
+          <a
+            href={`https://wa.me/${whatsappNumber}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-mono text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+          >
+            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>WhatsApp</span>
+            <ExternalLink className="w-3 h-3 shrink-0" />
+          </a>
+        </div>
         <span className="text-[11px] font-mono text-zinc-500 whitespace-nowrap">
           <EditableText
             value={siteContent.contactPhoneCardBadge ?? 'IST Business Hours'}

@@ -14,6 +14,9 @@ import {
   Box,
   CheckCircle2,
   Edit3,
+  ChevronLeft,
+  ChevronRight,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 interface ProjectDetailModalProps {
@@ -31,11 +34,13 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   isOwner,
   onEdit,
 }) => {
-  const [viewMode, setViewMode] = useState<'video' | 'slider' | 'passes'>('video');
+  const [viewMode, setViewMode] = useState<'video' | 'slider' | 'image'>('video');
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   useEffect(() => {
     if (!project) return;
     setViewMode(project.heroType === 'video' ? 'video' : 'slider');
+    setActiveImageIndex(0);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -45,6 +50,17 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   }, [project, onClose]);
 
   if (!project) return null;
+
+  const galleryImages = Array.from(
+    new Set(
+      [
+        ...(Array.isArray(project.galleryImages) ? project.galleryImages : []),
+        ...(project.customImageUrl ? [project.customImageUrl] : []),
+      ].filter(Boolean)
+    )
+  );
+  const safeImageIndex =
+    galleryImages.length > 0 ? Math.min(activeImageIndex, galleryImages.length - 1) : 0;
 
   const studioSceneMap: Record<string, 'cyberpunk' | 'crypt' | 'turret'> = {
     cyberpunk: 'cyberpunk',
@@ -160,17 +176,21 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                   <span>A/B Split Slider</span>
                 </button>
 
-                {project.customImageUrl && (
+                {galleryImages.length > 0 && (
                   <button
-                    onClick={() => setViewMode('image' as any)}
+                    onClick={() => setViewMode('image')}
                     className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                      viewMode === ('image' as any)
+                      viewMode === 'image'
                         ? 'bg-red-600 text-white font-semibold shadow-sm shadow-red-600/30'
                         : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
-                    <Compass className="w-3 h-3 shrink-0" />
-                    <span>Uploaded Artwork</span>
+                    <ImageIcon className="w-3 h-3 shrink-0" />
+                    <span>
+                      {galleryImages.length > 1
+                        ? `Gallery (${galleryImages.length})`
+                        : 'Uploaded Artwork'}
+                    </span>
                   </button>
                 )}
               </div>
@@ -181,13 +201,69 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             </div>
 
             {/* Selected Media Player */}
-            {viewMode === ('image' as any) && project.customImageUrl ? (
-              <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-zinc-800">
-                <img
-                  src={project.customImageUrl}
-                  alt={project.title}
-                  className="w-full h-full object-cover"
-                />
+            {viewMode === 'image' && galleryImages.length > 0 ? (
+              <div className="space-y-2.5">
+                <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-zinc-800">
+                  <img
+                    src={galleryImages[safeImageIndex]}
+                    alt={`${project.title} — image ${safeImageIndex + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+
+                  {galleryImages.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveImageIndex(
+                            (prev) => (prev - 1 + galleryImages.length) % galleryImages.length
+                          )
+                        }
+                        aria-label="Previous image"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-zinc-950/80 hover:bg-red-600 border border-zinc-700/80 text-white transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveImageIndex((prev) => (prev + 1) % galleryImages.length)
+                        }
+                        aria-label="Next image"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-zinc-950/80 hover:bg-red-600 border border-zinc-700/80 text-white transition-colors cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                      <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-zinc-950/85 border border-zinc-800 text-[11px] font-mono text-zinc-200 tabular-nums">
+                        {safeImageIndex + 1} / {galleryImages.length}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {galleryImages.length > 1 && (
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                    {galleryImages.map((imgUrl, idx) => (
+                      <button
+                        key={`${imgUrl.slice(0, 24)}-${idx}`}
+                        type="button"
+                        onClick={() => setActiveImageIndex(idx)}
+                        className={`relative shrink-0 w-24 aspect-video rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                          idx === safeImageIndex
+                            ? 'border-red-500 opacity-100'
+                            : 'border-zinc-800 opacity-60 hover:opacity-100'
+                        }`}
+                        aria-label={`View image ${idx + 1}`}
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`${project.title} thumbnail ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : viewMode === 'video' ? (
               <CinematicVideoPlayer
@@ -196,7 +272,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 duration={project.videoDuration || '0:42'}
                 autoPlay={true}
                 videoUrl={project.customVideoUrl}
-                posterUrl={project.customImageUrl}
+                posterUrl={galleryImages[0]}
               />
             ) : (
               <LightingComparisonSlider
