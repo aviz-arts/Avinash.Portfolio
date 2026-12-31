@@ -133,31 +133,12 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
       {/* Card Content */}
       <div className="p-5 flex flex-col flex-1 justify-between min-w-0">
         <div className="min-w-0">
-          {/* Unboxed Metadata with Typographic Separators */}
-          {(() => {
-            const metaItems = [
-              { key: 'role', value: project.role?.trim(), className: 'min-w-0' },
-              { key: 'year', value: project.year?.trim(), className: 'whitespace-nowrap shrink-0 tabular-nums' },
-              { key: 'duration', value: project.duration?.trim(), className: 'text-zinc-300 font-semibold whitespace-nowrap shrink-0 tabular-nums' },
-            ].filter((item) => Boolean(item.value));
-
-            if (metaItems.length === 0) return null;
-
-            return (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400 font-mono mb-2">
-                {metaItems.map((item, idx) => (
-                  <React.Fragment key={item.key}>
-                    {idx > 0 && (
-                      <span aria-hidden="true" className="text-zinc-600 shrink-0">
-                        ·
-                      </span>
-                    )}
-                    <span className={item.className}>{item.value}</span>
-                  </React.Fragment>
-                ))}
-              </div>
-            );
-          })()}
+          {/* Engine & Pipeline (matches Edit Project fields) */}
+          {project.engine?.trim() && (
+            <div className="text-xs text-zinc-400 font-mono mb-2 truncate">
+              {project.engine.trim()}
+            </div>
+          )}
 
           {/* Title */}
           <h3

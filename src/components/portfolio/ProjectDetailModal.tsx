@@ -7,7 +7,6 @@ import {
   Compass,
   Zap,
   ArrowRight,
-  Box,
   Edit3,
   ChevronLeft,
   ChevronRight,
@@ -132,17 +131,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 <span className="hidden min-[420px]:inline">Edit Project</span>
               </button>
             )}
-
-            <button
-              onClick={() => {
-                onOpenInStudio(studioSceneMap[project.dummySceneStyle] || 'cyberpunk');
-                onClose();
-              }}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Box className="w-3.5 h-3.5 shrink-0" />
-              <span>Launch in 3D Lab</span>
-            </button>
 
             <button
               onClick={onClose}

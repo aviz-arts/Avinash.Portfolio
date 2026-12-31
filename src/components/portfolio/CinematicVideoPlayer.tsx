@@ -158,6 +158,11 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
 
   // Embedded YouTube / Vimeo player
   if (isEmbedVideo && resolvedMedia && videoUrl) {
+    const embedSrc =
+      resolvedMedia.kind === 'youtube' && !resolvedMedia.src.includes('playsinline=')
+        ? `${resolvedMedia.src}${resolvedMedia.src.includes('?') ? '&' : '?'}playsinline=1`
+        : resolvedMedia.src;
+
     return (
       <div className={`space-y-2 ${className}`}>
         <div
@@ -165,22 +170,40 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
           className="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-zinc-800"
         >
           <iframe
-            src={resolvedMedia.src}
+            src={embedSrc}
             title={title}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
             className="w-full h-full border-0"
           />
+          <a
+            href={videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-950/85 hover:bg-red-600 border border-zinc-700/80 hover:border-red-500 text-[11px] font-mono text-zinc-100 hover:text-white shadow-lg transition-colors backdrop-blur-sm"
+            title="Open video in a new tab"
+          >
+            <span>Open in New Tab</span>
+            <ExternalLink className="w-3 h-3 shrink-0" />
+          </a>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-zinc-400 px-1">
-          <span className="truncate min-w-0">{videoUrl}</span>
+          <a
+            href={videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="truncate min-w-0 hover:text-zinc-200 transition-colors"
+          >
+            {videoUrl}
+          </a>
           <a
             href={videoUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="text-red-400 hover:text-red-300 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
           >
-            <span>Open Video Link</span>
+            <span>Watch on New Tab</span>
             <ExternalLink className="w-3 h-3" />
           </a>
         </div>
