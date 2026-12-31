@@ -1905,7 +1905,13 @@ export default function App() {
                         No matching projects found for "{searchQuery}".
                       </div>
                     ) : (
-                      <div className={getBalancedContainerClass(filteredProjects.length, 'cards')}>
+                      <div
+                        className={
+                          filteredProjects.length === 1
+                            ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr'
+                            : getBalancedContainerClass(filteredProjects.length, 'cards')
+                        }
+                      >
                         {filteredProjects.map((project, idx) => (
                           <div
                             key={project.id}
