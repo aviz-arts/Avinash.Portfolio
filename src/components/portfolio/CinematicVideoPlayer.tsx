@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { drawProceduralScene, SceneStyle, PassType } from '../../utils/canvasMedia';
-import { Play, Pause, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { resolveMediaSource } from '../../utils/mediaHelpers';
+import { Play, Pause, RotateCcw, Volume2, VolumeX, ExternalLink } from 'lucide-react';
 
 interface CinematicVideoPlayerProps {
   style: SceneStyle;
@@ -20,6 +21,11 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
   videoUrl,
   posterUrl,
 }) => {
+  const resolvedMedia = videoUrl ? resolveMediaSource(videoUrl, 'video') : null;
+  const isEmbedVideo =
+    resolvedMedia?.kind === 'youtube' || resolvedMedia?.kind === 'vimeo';
+  const isDirectVideoFile = resolvedMedia?.kind === 'video-file';
+
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -58,21 +64,21 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
-    if (videoUrl && videoRef.current) {
+    if (isDirectVideoFile && videoRef.current) {
       if (isPlaying && isInViewportRef.current) {
         videoRef.current.play().catch(() => {});
       } else {
         videoRef.current.pause();
       }
     }
-  }, [isPlaying, videoUrl]);
+  }, [isPlaying, isDirectVideoFile]);
 
   useEffect(() => {
     speedRef.current = playbackSpeed;
-    if (videoUrl && videoRef.current) {
+    if (isDirectVideoFile && videoRef.current) {
       videoRef.current.playbackRate = playbackSpeed;
     }
-  }, [playbackSpeed, videoUrl]);
+  }, [playbackSpeed, isDirectVideoFile]);
 
   // Render procedural frame on demand when paused; only loop rAF when playing AND visible
   useEffect(() => {
@@ -133,7 +139,7 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
     const val = parseFloat(e.target.value);
     timeRef.current = val;
     setCurrentTime(val);
-    if (videoUrl && videoRef.current) {
+    if (isDirectVideoFile && videoRef.current) {
       videoRef.current.currentTime = val;
     } else if (canvasRef.current) {
       const ctx = canvasRef.current.getContext('2d');
@@ -150,13 +156,45 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
     }
   };
 
+  // Embedded YouTube / Vimeo player
+  if (isEmbedVideo && resolvedMedia && videoUrl) {
+    return (
+      <div className={`space-y-2 ${className}`}>
+        <div
+          ref={containerRef}
+          className="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-zinc-800"
+        >
+          <iframe
+            src={resolvedMedia.src}
+            title={title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            className="w-full h-full border-0"
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-zinc-400 px-1">
+          <span className="truncate min-w-0">{videoUrl}</span>
+          <a
+            href={videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-red-400 hover:text-red-300 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+          >
+            <span>Open Video Link</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={containerRef}
       className={`relative group w-full aspect-video rounded-xl overflow-hidden bg-black border border-zinc-800 ${className}`}
     >
       {/* Real HTML5 Uploaded Video OR Procedural Canvas Surface */}
-      {videoUrl ? (
+      {isDirectVideoFile && videoUrl ? (
         <video
           ref={videoRef}
           src={videoUrl}
@@ -172,7 +210,7 @@ export const CinematicVideoPlayer: React.FC<CinematicVideoPlayerProps> = ({
             }
           }}
           onClick={() => setIsPlaying(!isPlaying)}
-          className="w-full h-full object-cover cursor-pointer"
+          className="w-full h-full object-contain bg-black cursor-pointer"
         />
       ) : (
         <canvas

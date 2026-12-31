@@ -1,22 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { ProjectItem } from '../../types/portfolio';
 import { CinematicVideoPlayer } from './CinematicVideoPlayer';
-import { LightingComparisonSlider } from './LightingComparisonSlider';
 import {
   X,
   Play,
-  Sliders,
   Compass,
   Zap,
-  Layers,
   ArrowRight,
-  Maximize2,
   Box,
-  CheckCircle2,
   Edit3,
   ChevronLeft,
   ChevronRight,
   Image as ImageIcon,
+  ExternalLink,
 } from 'lucide-react';
 
 interface ProjectDetailModalProps {
@@ -34,12 +30,17 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   isOwner,
   onEdit,
 }) => {
-  const [viewMode, setViewMode] = useState<'video' | 'slider' | 'image'>('video');
+  const [viewMode, setViewMode] = useState<'video' | 'image'>('video');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   useEffect(() => {
     if (!project) return;
-    setViewMode(project.heroType === 'video' ? 'video' : 'slider');
+    const hasVideo = Boolean(project.customVideoUrl?.trim());
+    const hasImages =
+      (Array.isArray(project.galleryImages) && project.galleryImages.length > 0) ||
+      Boolean(project.customImageUrl);
+
+    setViewMode(hasVideo ? 'video' : hasImages ? 'image' : 'video');
     setActiveImageIndex(0);
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -62,6 +63,9 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   const safeImageIndex =
     galleryImages.length > 0 ? Math.min(activeImageIndex, galleryImages.length - 1) : 0;
 
+  const hasVideo = Boolean(project.customVideoUrl?.trim());
+  const categoryLabel = project.category === 'lighting' ? 'Lighting' : 'Game Designs';
+
   const studioSceneMap: Record<string, 'cyberpunk' | 'crypt' | 'turret'> = {
     cyberpunk: 'cyberpunk',
     crypt: 'crypt',
@@ -71,8 +75,14 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     ruins: 'crypt',
   };
 
+  const activeMediaTab =
+    viewMode === 'video' && (hasVideo || galleryImages.length === 0) ? 'video' : 'image';
+
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
+    >
       <div
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-5xl bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
@@ -80,34 +90,32 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         {/* Modal Header */}
         <div className="px-4 sm:px-6 py-4 border-b border-zinc-800 flex items-start sm:items-center justify-between gap-3 sm:gap-4 bg-zinc-900/60 shrink-0">
           <div className="min-w-0">
-            {/* Unboxed Metadata */}
-            {(() => {
-              const metaItems = [
-                { key: 'role', value: project.role?.trim(), className: 'text-red-500 min-w-0' },
-                { key: 'engine', value: project.engine?.trim(), className: 'whitespace-nowrap' },
-                { key: 'year', value: project.year?.trim(), className: 'whitespace-nowrap shrink-0 tabular-nums' },
-              ].filter((item) => Boolean(item.value));
-
-              if (metaItems.length === 0) return null;
-
-              return (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-zinc-400">
-                  {metaItems.map((item, idx) => (
-                    <React.Fragment key={item.key}>
-                      {idx > 0 && (
-                        <span aria-hidden="true" className="text-zinc-600 shrink-0">
-                          ·
-                        </span>
-                      )}
-                      <span className={item.className}>{item.value}</span>
-                    </React.Fragment>
-                  ))}
-                </div>
-              );
-            })()}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-zinc-400">
+              <span className="inline-flex items-center gap-1 text-red-500 whitespace-nowrap shrink-0">
+                {project.category === 'lighting' ? (
+                  <Zap className="w-3 h-3 shrink-0" />
+                ) : (
+                  <Compass className="w-3 h-3 shrink-0" />
+                )}
+                <span>{categoryLabel}</span>
+              </span>
+              {project.engine?.trim() && (
+                <>
+                  <span aria-hidden="true" className="text-zinc-600 shrink-0">
+                    ·
+                  </span>
+                  <span className="truncate min-w-0">{project.engine.trim()}</span>
+                </>
+              )}
+            </div>
             <h2 className="text-lg sm:text-2xl font-display font-bold text-zinc-100 mt-0.5 break-words">
               {project.title}
             </h2>
+            {project.subtitle?.trim() && (
+              <p className="text-xs sm:text-sm text-zinc-400 mt-0.5 break-words">
+                {project.subtitle.trim()}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -150,64 +158,52 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         <div className="p-4 sm:p-6 overflow-y-auto space-y-6 text-zinc-300">
           {/* Media Inspection Viewport */}
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {/* Media Mode Tabs */}
-              <div className="flex flex-wrap items-center gap-1 bg-zinc-900/90 p-1 rounded-lg border border-zinc-800 max-w-full">
-                <button
-                  onClick={() => setViewMode('video')}
-                  className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                    viewMode === 'video'
-                      ? 'bg-red-600 text-white font-semibold shadow-sm shadow-red-600/30'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <Play className="w-3 h-3 fill-current shrink-0" />
-                  <span>Cinematic Reel</span>
-                </button>
-                <button
-                  onClick={() => setViewMode('slider')}
-                  className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                    viewMode === 'slider'
-                      ? 'bg-red-600 text-white font-semibold shadow-sm shadow-red-600/30'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <Sliders className="w-3 h-3 shrink-0" />
-                  <span>A/B Split Slider</span>
-                </button>
+            {(hasVideo || galleryImages.length > 0) && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1 bg-zinc-900/90 p-1 rounded-lg border border-zinc-800 max-w-full">
+                  {hasVideo && (
+                    <button
+                      onClick={() => setViewMode('video')}
+                      className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                        activeMediaTab === 'video'
+                          ? 'bg-red-600 text-white font-semibold shadow-sm shadow-red-600/30'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      <Play className="w-3 h-3 fill-current shrink-0" />
+                      <span>Video Reel</span>
+                    </button>
+                  )}
 
-                {galleryImages.length > 0 && (
-                  <button
-                    onClick={() => setViewMode('image')}
-                    className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-                      viewMode === 'image'
-                        ? 'bg-red-600 text-white font-semibold shadow-sm shadow-red-600/30'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    <ImageIcon className="w-3 h-3 shrink-0" />
-                    <span>
-                      {galleryImages.length > 1
-                        ? `Gallery (${galleryImages.length})`
-                        : 'Uploaded Artwork'}
-                    </span>
-                  </button>
-                )}
+                  {galleryImages.length > 0 && (
+                    <button
+                      onClick={() => setViewMode('image')}
+                      className={`px-3 py-1 text-xs font-mono rounded-md transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                        activeMediaTab === 'image'
+                          ? 'bg-red-600 text-white font-semibold shadow-sm shadow-red-600/30'
+                          : 'text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      <ImageIcon className="w-3 h-3 shrink-0" />
+                      <span>
+                        {galleryImages.length > 1
+                          ? `Gallery (${galleryImages.length})`
+                          : 'Uploaded Image'}
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
+            )}
 
-              <span className="text-xs font-mono text-zinc-500 hidden sm:inline whitespace-nowrap">
-                Interactive real-time preview · 60 FPS
-              </span>
-            </div>
-
-            {/* Selected Media Player */}
-            {viewMode === 'image' && galleryImages.length > 0 ? (
+            {/* Selected Media Player / Uncropped Gallery */}
+            {activeMediaTab === 'image' && galleryImages.length > 0 ? (
               <div className="space-y-2.5">
-                <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-zinc-800">
+                <div className="relative w-full rounded-xl overflow-hidden bg-black border border-zinc-800 flex items-center justify-center">
                   <img
                     src={galleryImages[safeImageIndex]}
                     alt={`${project.title} — image ${safeImageIndex + 1}`}
-                    className="w-full h-full object-cover"
+                    className="w-full h-auto max-h-[65vh] object-contain mx-auto block"
                   />
 
                   {galleryImages.length > 1 && (
@@ -248,7 +244,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                         key={`${imgUrl.slice(0, 24)}-${idx}`}
                         type="button"
                         onClick={() => setActiveImageIndex(idx)}
-                        className={`relative shrink-0 w-24 aspect-video rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                        className={`relative shrink-0 w-24 h-16 rounded-lg overflow-hidden border-2 bg-zinc-950 flex items-center justify-center transition-all cursor-pointer ${
                           idx === safeImageIndex
                             ? 'border-red-500 opacity-100'
                             : 'border-zinc-800 opacity-60 hover:opacity-100'
@@ -258,202 +254,76 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                         <img
                           src={imgUrl}
                           alt={`${project.title} thumbnail ${idx + 1}`}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-contain"
                         />
                       </button>
                     ))}
                   </div>
                 )}
               </div>
-            ) : viewMode === 'video' ? (
+            ) : (
               <CinematicVideoPlayer
                 style={project.dummySceneStyle}
                 title={project.title}
                 duration={project.videoDuration || '0:42'}
-                autoPlay={true}
+                autoPlay={false}
                 videoUrl={project.customVideoUrl}
                 posterUrl={galleryImages[0]}
-              />
-            ) : (
-              <LightingComparisonSlider
-                style={project.dummySceneStyle}
-                leftPass="clay"
-                rightPass="final"
-                leftLabel="Lighting Only (Clay)"
-                rightLabel="Final Composition (Lumen)"
-                leftImageUrl={project.comparisonLeftUrl}
-                rightImageUrl={project.comparisonRightUrl}
               />
             )}
           </div>
 
-          {/* Key Metrics Strip (Tabular Numerals) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {project.metrics.map((metric, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 bg-zinc-900/50 border border-zinc-800/80 rounded-xl"
-              >
-                <div className="text-[11px] font-mono text-zinc-400">{metric.label}</div>
-                <div className="text-lg font-mono font-bold text-white tabular-nums mt-0.5">
-                  {metric.value}
+          {/* Project Details (matches the fields provided in Edit Project) */}
+          <div className="p-4 sm:p-5 bg-zinc-900/50 border border-zinc-800/80 rounded-xl space-y-3">
+            <h4 className="text-xs font-mono font-semibold text-red-500 uppercase tracking-wider">
+              Project Details
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+              <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
+                <div className="text-[10px] text-zinc-500 uppercase">Project Title</div>
+                <div className="text-zinc-100 font-semibold mt-0.5 break-words">
+                  {project.title}
                 </div>
-                <div className="text-[10px] text-zinc-500 mt-0.5">{metric.detail}</div>
-              </div>
-            ))}
-          </div>
-
-          {/* Architectural Design Breakdown: 2-Column Split */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
-            {/* Left Column: Creative Intent & Game Design Mechanics */}
-            <div className="space-y-4">
-              <div>
-                <h4 className="text-xs font-mono text-red-500 uppercase tracking-wider">
-                  01. Creative Intent & Player Experience
-                </h4>
-                <p className="text-sm text-zinc-300 leading-relaxed mt-1.5">
-                  {project.creativeIntent}
-                </p>
               </div>
 
-              {/* Game Design Systems & Mechanics Breakdown */}
-              {project.gameplayDesign && (
-                <div className="p-4 bg-zinc-900/80 border border-zinc-800 rounded-xl space-y-3">
-                  <h4 className="text-xs font-mono font-bold text-red-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <Compass className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                    <span>02. Core Game Design & Mechanics Loop</span>
-                  </h4>
-
-                  {project.gameplayDesign.coreLoop && (
-                    <div>
-                      <span className="text-[10px] font-mono text-zinc-400 uppercase">Core Loop:</span>
-                      <p className="text-xs font-mono text-zinc-100 mt-0.5 bg-black/60 p-2.5 rounded-lg border border-zinc-800 leading-relaxed break-words">
-                        {project.gameplayDesign.coreLoop}
-                      </p>
-                    </div>
-                  )}
-
-                  {project.gameplayDesign.playerVerbs && (
-                    <div>
-                      <span className="text-[10px] font-mono text-zinc-400 uppercase">Player Action Verbs:</span>
-                      <div className="flex flex-wrap gap-1.5 mt-1">
-                        {project.gameplayDesign.playerVerbs.map((verb, idx) => (
-                          <span
-                            key={idx}
-                            className="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-700 text-[11px] font-mono text-zinc-200 whitespace-nowrap"
-                          >
-                            {verb}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {project.gameplayDesign.progressionEconomy && (
-                    <div className="text-xs">
-                      <span className="text-[10px] font-mono text-zinc-400 uppercase">Economy & Constraints:</span>
-                      <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">{project.gameplayDesign.progressionEconomy}</p>
-                    </div>
-                  )}
-
-                  {project.gameplayDesign.feelAndJuice && (
-                    <div className="text-xs">
-                      <span className="text-[10px] font-mono text-zinc-400 uppercase">Game Feel & Juice:</span>
-                      <p className="text-xs text-zinc-300 mt-0.5 leading-relaxed">{project.gameplayDesign.feelAndJuice}</p>
-                    </div>
-                  )}
+              {project.subtitle?.trim() && (
+                <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
+                  <div className="text-[10px] text-zinc-500 uppercase">Subtitle / Setting</div>
+                  <div className="text-zinc-200 mt-0.5 break-words">
+                    {project.subtitle.trim()}
+                  </div>
                 </div>
               )}
 
-              <div>
-                <h4 className="text-xs font-mono text-red-500 uppercase tracking-wider">
-                  03. Technical Challenge & Envelope
-                </h4>
-                <p className="text-sm text-zinc-300 leading-relaxed mt-1.5">
-                  {project.technicalChallenge}
-                </p>
+              <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
+                <div className="text-[10px] text-zinc-500 uppercase">Category</div>
+                <div className="text-zinc-200 mt-0.5">{categoryLabel}</div>
               </div>
 
-              <div>
-                <h4 className="text-xs font-mono text-red-500 uppercase tracking-wider">
-                  04. Technical & Design Solution
-                </h4>
-                <p className="text-sm text-zinc-300 leading-relaxed mt-1.5">
-                  {project.solution}
-                </p>
-              </div>
-            </div>
-
-            {/* Right Column: Lighting Rig Specifications & Level Topology */}
-            <div className="space-y-4">
-              {/* Lighting Setup Specs */}
-              <div className="p-4 bg-zinc-900/60 border border-zinc-800 rounded-xl space-y-3">
-                <h4 className="text-xs font-mono font-semibold text-zinc-200 flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5 text-red-500" />
-                  <span>Cinematic Lighting Rig Breakdown</span>
-                </h4>
-
-                <div className="space-y-2 text-xs font-mono">
-                  <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
-                    <span className="text-zinc-500 shrink-0">Key Light:</span>
-                    <span className="text-zinc-300 text-right min-w-0 break-words">{project.lightingSetup.keyLight}</span>
-                  </div>
-                  <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
-                    <span className="text-zinc-500 shrink-0">Fill / Indirect:</span>
-                    <span className="text-zinc-300 text-right min-w-0 break-words">{project.lightingSetup.fillBounce}</span>
-                  </div>
-                  <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
-                    <span className="text-zinc-500 shrink-0">Volumetric Fog:</span>
-                    <span className="text-zinc-300 text-right min-w-0 break-words">{project.lightingSetup.volumetricFog}</span>
-                  </div>
-                  <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
-                    <span className="text-zinc-500 shrink-0">Exposure:</span>
-                    <span className="text-zinc-300 text-right min-w-0 break-words tabular-nums">{project.lightingSetup.exposureEV}</span>
-                  </div>
-
-                  {/* Palette Swatches */}
-                  <div className="flex items-center justify-between gap-3 pt-1">
-                    <span className="text-zinc-500 shrink-0">Color Palette:</span>
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
-                      {project.lightingSetup.colorPalette.map((color, i) => (
-                        <div
-                          key={i}
-                          className="w-4 h-4 rounded border border-zinc-700 shrink-0"
-                          style={{ backgroundColor: color }}
-                          title={color}
-                        />
-                      ))}
-                    </div>
-                  </div>
+              {project.engine?.trim() && (
+                <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
+                  <div className="text-[10px] text-zinc-500 uppercase">Engine &amp; Pipeline</div>
+                  <div className="text-zinc-200 mt-0.5 break-words">{project.engine.trim()}</div>
                 </div>
-              </div>
+              )}
 
-              {/* Level Design Blockout Data (if available) */}
-              {project.levelDesign && (
-                <div className="p-4 bg-zinc-900/60 border border-zinc-800 rounded-xl space-y-3">
-                  <h4 className="text-xs font-mono font-semibold text-zinc-200 flex items-center gap-1.5">
-                    <Compass className="w-3.5 h-3.5 text-zinc-200 shrink-0" />
-                    <span>Level Geometry & Player Flow</span>
-                  </h4>
-
-                  <div className="space-y-2 text-xs font-mono">
-                    <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
-                      <span className="text-zinc-500 shrink-0">Flow Topology:</span>
-                      <span className="text-zinc-300 text-right min-w-0 break-words">{project.levelDesign.flowTopology}</span>
-                    </div>
-                    <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
-                      <span className="text-zinc-500 shrink-0">Sightlines:</span>
-                      <span className="text-zinc-300 text-right min-w-0 break-words">{project.levelDesign.sightlines}</span>
-                    </div>
-                    <div className="flex items-start justify-between gap-3 pb-1.5 border-b border-zinc-800">
-                      <span className="text-zinc-500 shrink-0">Verticality:</span>
-                      <span className="text-zinc-300 text-right whitespace-nowrap tabular-nums">{project.levelDesign.verticalityLayers} Distinct Layers</span>
-                    </div>
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="text-zinc-500 shrink-0">Combat Encounters:</span>
-                      <span className="text-zinc-300 text-right whitespace-nowrap tabular-nums">{project.levelDesign.combatEncounters} Arenas</span>
+              {project.customVideoUrl?.trim() && (
+                <div className="sm:col-span-2 p-3 rounded-lg bg-zinc-950/70 border border-zinc-800/70 flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[10px] text-zinc-500 uppercase">Video Link</div>
+                    <div className="text-zinc-300 mt-0.5 truncate max-w-full">
+                      {project.customVideoUrl.trim()}
                     </div>
                   </div>
+                  <a
+                    href={project.customVideoUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-red-600 text-zinc-200 hover:text-white transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>Watch Video</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                 </div>
               )}
             </div>
@@ -461,21 +331,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-4 sm:px-6 py-3.5 border-t border-zinc-800/80 bg-zinc-900/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500 font-mono min-w-0">
-            <span className="shrink-0">Tags:</span>
-            {project.tags.map((tag, i) => (
-              <React.Fragment key={i}>
-                {i > 0 && (
-                  <span aria-hidden="true" className="text-zinc-700 shrink-0">
-                    ·
-                  </span>
-                )}
-                <span className="whitespace-nowrap">{tag}</span>
-              </React.Fragment>
-            ))}
-          </div>
-
+        <div className="px-4 sm:px-6 py-3.5 border-t border-zinc-800/80 bg-zinc-900/80 flex flex-wrap items-center justify-end gap-3 shrink-0">
           <button
             onClick={() => {
               onOpenInStudio(studioSceneMap[project.dummySceneStyle] || 'cyberpunk');

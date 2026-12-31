@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { ProjectItem } from '../../types/portfolio';
 import { drawProceduralScene } from '../../utils/canvasMedia';
+import { resolveMediaSource } from '../../utils/mediaHelpers';
 import { Compass, Zap, ArrowUpRight, Edit3, Trash2 } from 'lucide-react';
 
 interface ProjectCardProps {
@@ -68,33 +69,50 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
       {/* Media Container (16:9) */}
       <div
         onClick={() => onSelect(project)}
-        className="relative w-full aspect-video bg-zinc-950 overflow-hidden cursor-pointer"
+        className="relative w-full aspect-video bg-zinc-950 overflow-hidden cursor-pointer flex items-center justify-center"
       >
-        {project.customVideoUrl ? (
-          <video
-            src={project.customVideoUrl}
-            poster={project.customImageUrl}
-            preload="none"
-            muted
-            playsInline
-            loop
-            autoPlay={isHovered}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-          />
-        ) : project.customImageUrl ? (
-          <img
-            src={project.customImageUrl}
-            alt={project.title}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-          />
-        ) : (
-          <canvas
-            ref={canvasRef}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-          />
-        )}
+        {(() => {
+          const videoMedia = project.customVideoUrl
+            ? resolveMediaSource(project.customVideoUrl, 'video')
+            : null;
+          const coverImage =
+            project.customImageUrl ||
+            (Array.isArray(project.galleryImages) ? project.galleryImages[0] : undefined);
+
+          if (videoMedia?.kind === 'video-file' && project.customVideoUrl) {
+            return (
+              <video
+                src={project.customVideoUrl}
+                poster={coverImage}
+                preload="none"
+                muted
+                playsInline
+                loop
+                autoPlay={isHovered}
+                className="w-full h-full object-contain bg-black transition-transform duration-500 group-hover:scale-[1.02]"
+              />
+            );
+          }
+
+          if (coverImage) {
+            return (
+              <img
+                src={coverImage}
+                alt={project.title}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-contain bg-black transition-transform duration-500 group-hover:scale-[1.02]"
+              />
+            );
+          }
+
+          return (
+            <canvas
+              ref={canvasRef}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+            />
+          );
+        })()}
 
         {/* Single Discipline Badge Overlay (Lighting OR Game Designs) */}
         <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-zinc-950/92 px-2.5 py-1 rounded-md text-[11px] font-mono text-zinc-300 border border-zinc-800 whitespace-nowrap">
@@ -150,9 +168,11 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
             <ArrowUpRight className="w-4 h-4 text-zinc-500 group-hover:text-red-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0 mt-1" />
           </h3>
 
-          <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
-            {project.subtitle} — {project.summary}
-          </p>
+          {(project.subtitle?.trim() || project.summary?.trim()) && (
+            <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
+              {[project.subtitle?.trim(), project.summary?.trim()].filter(Boolean).join(' — ')}
+            </p>
+          )}
         </div>
 
         {/* Card Footer: Case Study Action (plus Owner Edit/Delete when signed in) */}
