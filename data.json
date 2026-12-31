@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798721564796,
+  "updatedAt": 1798721569286,
   "projects": [
     {
       "id": "vanguard-outpost-14",
@@ -103,115 +103,6 @@
         "Systems Balancing"
       ],
       "dummySceneStyle": "scifi"
-    },
-    {
-      "id": "ossuary-of-sanctors",
-      "title": "The Ossuary of Sanctors",
-      "subtitle": "Gothic Stealth-Horror Sanctuary",
-      "category": "lighting",
-      "engine": "Unreal Engine 5.3 · Lumen GI",
-      "role": "Game Designer & Atmospheric Lighting Lead",
-      "year": "2024",
-      "duration": "4 Months",
-      "featured": true,
-      "heroType": "video",
-      "videoDuration": "0:35",
-      "summary": "A gothic stealth-horror dungeon where light and darkness act as primary game mechanics. Players must time patrol stealth around dynamic fire braziers and pale lunar shafts, using shadows for concealment and light for sanctuary.",
-      "creativeIntent": "Turn lighting into an active gameplay antagonist and ally. Moonlight shafts expose player silhouettes to wandering inquisitors, while flickering oil braziers define safe pockets for health and stamina recovery.",
-      "technicalChallenge": "Simulating realistic fire flicker and dynamic torch shadows in vaulted stone ceilings without incurring massive GPU shadow map draw calls.",
-      "solution": "Utilized virtual shadow maps (VSM) with clamped high-frequency light radii, paired with procedural material vertex displacement on flames and light function flicker curves.",
-      "gameplayDesign": {
-        "coreLoop": "Stalk Shadows → Observe AI Torch Sweep Paths → Dash Between Moonlight Pillars → Purge Shrine Relic → Evade Cathedral Hunt",
-        "playerVerbs": [
-          "Crouch Stealth",
-          "Extinguish Torch",
-          "Shadow Cloak",
-          "Relic Purge",
-          "Ledge Climb"
-        ],
-        "progressionEconomy": "Tallow candles act as consumable light sources, burned to open sealed crypt portals",
-        "encounterPacing": "Deliberate survival horror tension with heartbeat pacing curves and sudden ambush spikes",
-        "feelAndJuice": "Screen-edge vignette darkness, dynamic vignette bloom when entering safe sanctuary light, and muffled audio in shadows"
-      },
-      "lightingSetup": {
-        "keyLight": "Directional Moonlight (7200K, 12 Lux, 65° Zenith Angle)",
-        "fillBounce": "Cool ambient cavern bounce (0.15 intensity, deep zinc tint)",
-        "volumetricFog": "Dust mote particle volume + local fog volume in light shaft beams",
-        "colorPalette": [
-          "#ffffff",
-          "#ef4444",
-          "#71717a",
-          "#050505"
-        ],
-        "exposureEV": "EV 6.0 (High Dynamic Range contrast)"
-      },
-      "levelDesign": {
-        "pacingNote": "Tension-building procession toward the elevated central sanctum",
-        "combatEncounters": 3,
-        "sightlines": "Columns form natural occlusion barriers for stealth and cover",
-        "verticalityLayers": 2,
-        "flowTopology": "Linear processional nave with side burial alcoves"
-      },
-      "metrics": [
-        {
-          "label": "Light-As-Gameplay",
-          "value": "100% Core",
-          "detail": "Shadow stealth & sanctuary mechanics"
-        },
-        {
-          "label": "Virtual Shadows",
-          "value": "1.4ms",
-          "detail": "Optimized page cache hit 98%"
-        },
-        {
-          "label": "Color Contrast",
-          "value": "4.8 : 1",
-          "detail": "Warm flame vs cool moonlight"
-        },
-        {
-          "label": "Volumetric Shafts",
-          "value": "3 Major",
-          "detail": "Rayleigh scattering tuned"
-        }
-      ],
-      "passes": [
-        {
-          "id": "final",
-          "name": "Final Composition",
-          "description": "Full Gothic mood with moonlight shafts and candle bloom",
-          "type": "final",
-          "accentColor": "#ef4444"
-        },
-        {
-          "id": "clay",
-          "name": "Lighting Only (Clay)",
-          "description": "Neutral sculpture showing deep contrast and shadow falloff",
-          "type": "clay",
-          "accentColor": "#ffffff"
-        },
-        {
-          "id": "unlit",
-          "name": "Unlit / Base Color",
-          "description": "Ancient limestone and moss base color maps",
-          "type": "unlit",
-          "accentColor": "#a1a1aa"
-        },
-        {
-          "id": "normals",
-          "name": "World Normal Map",
-          "description": "Carved masonry relief and cracked floor flagstones",
-          "type": "normals",
-          "accentColor": "#71717a"
-        }
-      ],
-      "tags": [
-        "Game Design",
-        "Stealth Mechanics",
-        "Unreal Engine 5",
-        "Atmospheric Lighting",
-        "Horror Pacing"
-      ],
-      "dummySceneStyle": "crypt"
     },
     {
       "id": "derelict-apollo-zero",
