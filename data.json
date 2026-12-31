@@ -845,9 +845,9 @@
       "scrollStrength": 1.65,
       "gridOpacity": 0.34,
       "glowIntensity": 1.45,
-      "spotlightEnabled": true,
-      "motesEnabled": true,
-      "motesCount": 28,
+      "spotlightEnabled": false,
+      "motesEnabled": false,
+      "motesCount": 0,
       "smoothing": 0.08
     },
     "footerName": "Avinash",

@@ -278,9 +278,9 @@ export const DEFAULT_PARALLAX_SETTINGS: ParallaxSettings = {
   scrollStrength: 1.0,
   gridOpacity: 0.22,
   glowIntensity: 1.0,
-  spotlightEnabled: true,
-  motesEnabled: true,
-  motesCount: 28,
+  spotlightEnabled: false,
+  motesEnabled: false,
+  motesCount: 0,
   smoothing: 0.06,
 };
 
