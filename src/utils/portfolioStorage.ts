@@ -154,6 +154,9 @@ export interface SiteContent {
   levelCard3Desc: string;
   levelCard3Tag: string;
   levelCards?: LevelDesignCardItem[];
+  coreCompetenciesHeading?: string;
+  softwareHeading?: string;
+  softwareItems?: string[];
 
   // About
   aboutKicker: string;
@@ -507,7 +510,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     'Notice how the cool moonlight shaft pierces the gloom, while the warm fire brazier creates high-contrast localized sanctuary pockets for player navigation.',
 
   // Level Design & Game Systems
-  levelKicker: 'Primary Profession · Game Systems & Level Architecture',
+  levelKicker: 'Profession · Game Design | Passion · Lighting',
   levelHeadline: 'Core Mechanics, Combat Loops & Spatial Pacing',
   levelDescription:
     'Great game design balances player agency, mechanical depth, and intuitive guidance. Here is how core loops, encounter spaces, and player feedback systems are architected from paper to engine.',
@@ -806,6 +809,21 @@ function sanitizeJsonStrings<T>(value: T): T {
     return out as T;
   }
   return value;
+}
+
+export const DEFAULT_SOFTWARE_ITEMS: string[] = [
+  'Unreal Engine',
+  'Marmoset Toolbag 4',
+  'Diversion',
+  'Perforce',
+  'GitHub',
+];
+
+export function resolveSoftwareItems(siteContent?: Partial<SiteContent>): string[] {
+  if (siteContent && Array.isArray(siteContent.softwareItems)) {
+    return siteContent.softwareItems;
+  }
+  return [...DEFAULT_SOFTWARE_ITEMS];
 }
 
 export function resolveLevelCards(siteContent?: Partial<SiteContent>): LevelDesignCardItem[] {

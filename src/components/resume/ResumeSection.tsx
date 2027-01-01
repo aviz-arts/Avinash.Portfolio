@@ -9,8 +9,6 @@ import {
   Trash2,
   Upload,
   CheckCircle2,
-  Compass,
-  Layers,
   Eye,
   X,
   Loader2,
@@ -29,6 +27,7 @@ import {
   resolveResumeSkills,
   resolveResumeEducation,
   resolveLevelCards,
+  resolveSoftwareItems,
 } from '../../utils/portfolioStorage';
 import {
   getBalancedContainerClass,
@@ -107,6 +106,8 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
   const [printError, setPrintError] = useState<string | null>(null);
   const [renderedPdfDoc, setRenderedPdfDoc] = useState<RenderedPdfDocument | null>(null);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const [newCompetencyDraft, setNewCompetencyDraft] = useState('');
+  const [newSoftwareDraft, setNewSoftwareDraft] = useState('');
   const renderPromiseRef = useRef<Promise<RenderedPdfDocument> | null>(null);
   const currentDocRef = useRef<RenderedPdfDocument | null>(null);
 
@@ -180,6 +181,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
   const skills = resolveResumeSkills(siteContent);
   const educationList = resolveResumeEducation(siteContent);
   const levelCards = resolveLevelCards(siteContent);
+  const softwareItems = resolveSoftwareItems(siteContent);
 
   const showBenchmarks =
     siteContent?.resumeShowBenchmarks !== false && (benchmarks.length > 0 || isOwner);
@@ -899,90 +901,61 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
       return (
         <section
           id="level-design"
-          className="p-6 sm:p-8 bg-zinc-950/80 border border-zinc-800 rounded-3xl space-y-8 print:bg-white print:border-zinc-300 print:p-5 print:rounded-xl print:break-inside-avoid"
+          className="p-6 sm:p-8 bg-zinc-950/80 border border-zinc-800 rounded-3xl space-y-5 print:bg-white print:border-zinc-300 print:p-5 print:rounded-xl print:break-inside-avoid"
         >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="flex-1">
-              <div className="text-xs font-mono text-red-500 print:text-red-700 uppercase tracking-wider mb-2">
-                <EditableText
-                  value={siteContent?.levelKicker ?? 'Primary Profession · Game Design'}
-                  onChange={(v) => onUpdateSiteContent?.('levelKicker', v)}
-                  isOwner={isOwner}
-                  label="Core Competency Kicker"
-                />
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-zinc-100 print:text-zinc-950">
-                <EditableText
-                  value={siteContent?.levelHeadline ?? 'Core Competency'}
-                  onChange={(v) => onUpdateSiteContent?.('levelHeadline', v)}
-                  isOwner={isOwner}
-                  label="Core Competency Headline"
-                  as="span"
-                />
-              </h2>
-              <p className="text-sm text-zinc-400 print:text-zinc-700 mt-2 leading-relaxed text-justify">
-                <EditableText
-                  value={
-                    siteContent?.levelDescription ??
-                    'Great game design balances player agency, mechanical depth, and intuitive guidance. Here is how core loops, encounter spaces, and player feedback systems are architected from paper to engine.'
-                  }
-                  onChange={(v) => onUpdateSiteContent?.('levelDescription', v)}
-                  isOwner={isOwner}
-                  label="Core Competency Description"
-                  multiline={true}
-                  as="span"
-                />
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-800/80 print:border-zinc-300">
+            <div className="text-xs font-mono text-red-500 print:text-red-700 uppercase tracking-wider">
+              <EditableText
+                value={siteContent?.levelKicker ?? 'Profession · Game Design | Passion · Lighting'}
+                onChange={(v) => onUpdateSiteContent?.('levelKicker', v)}
+                isOwner={isOwner}
+                label="Core Competency Kicker"
+              />
             </div>
 
             {isOwner && (
-              <div className="flex flex-wrap items-center gap-2 self-start md:self-auto print:hidden">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextCard: LevelDesignCardItem = {
-                      id: `level-card-${Date.now()}`,
-                      title: 'New Spatial Pillar',
-                      description:
-                        'Describe encounter pacing, spatial flow, or environmental sightline framing.',
-                      tag: 'Unreal Engine 5.4 · Level Design',
-                      icon: 'compass',
-                    };
-                    onUpdateSiteContent?.('levelCards', [...levelCards, nextCard]);
-                  }}
-                  className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-mono flex items-center gap-1.5 shadow-sm shadow-red-600/30 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>+ Add Card</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onUpdateSiteContent?.('workShowLevelDesign', false)}
-                  className="px-2.5 py-1.5 bg-red-950/30 hover:bg-red-900/50 text-red-400 border border-red-900/50 rounded-xl text-xs font-mono flex items-center gap-1 cursor-pointer"
-                  title="Remove Core Competency section (restore in Manage Sections)"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Remove Section</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => onUpdateSiteContent?.('workShowLevelDesign', false)}
+                className="px-2.5 py-1.5 bg-red-950/30 hover:bg-red-900/50 text-red-400 border border-red-900/50 rounded-xl text-xs font-mono flex items-center gap-1 cursor-pointer print:hidden"
+                title="Remove Core Competency section (restore in Manage Sections)"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Remove Section</span>
+              </button>
             )}
           </div>
 
-          {levelCards.length > 0 && (
-            <div className={getBalancedContainerClass(levelCards.length, 'cards')}>
-              {levelCards.map((card, cardIdx) => {
-                const iconKind =
-                  card.icon ||
-                  (cardIdx % 3 === 1 ? 'layers' : cardIdx % 3 === 2 ? 'sparkles' : 'compass');
-                return (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-0">
+            {/* Left Half: Core Competencies */}
+            <div className="space-y-3 md:pr-8">
+              <div className="text-[11px] font-mono font-semibold text-zinc-400 print:text-zinc-700 uppercase tracking-[0.16em]">
+                <EditableText
+                  value={siteContent?.coreCompetenciesHeading ?? 'CORE COMPETENCIES'}
+                  onChange={(v) => onUpdateSiteContent?.('coreCompetenciesHeading', v)}
+                  isOwner={isOwner}
+                  label="Core Competencies Heading"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {levelCards.map((card, cardIdx) => (
                   <div
                     key={card.id}
-                    className={`${getBalancedItemSpanClass(
-                      cardIdx,
-                      levelCards.length,
-                      'cards'
-                    )} relative p-6 bg-zinc-900/50 border border-zinc-800 rounded-2xl flex flex-col justify-between gap-4 h-full print:bg-zinc-50 print:border-zinc-300`}
+                    className="group/chip inline-flex items-center gap-1.5 px-3.5 py-2 bg-zinc-900/80 hover:bg-zinc-800/90 border border-zinc-800 hover:border-zinc-600 rounded-lg text-xs sm:text-sm font-medium text-zinc-200 transition-colors print:bg-zinc-100 print:border-zinc-300 print:text-zinc-900 whitespace-nowrap"
                   >
+                    <EditableText
+                      value={card.title}
+                      onChange={(v) =>
+                        onUpdateSiteContent?.(
+                          'levelCards',
+                          levelCards.map((c) => (c.id === card.id ? { ...c, title: v } : c))
+                        )
+                      }
+                      isOwner={isOwner}
+                      label={`Competency ${cardIdx + 1}`}
+                      as="span"
+                    />
                     {isOwner && (
                       <button
                         type="button"
@@ -992,78 +965,129 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
                             levelCards.filter((c) => c.id !== card.id)
                           )
                         }
-                        className="absolute top-4 right-4 p-1.5 bg-zinc-950/80 hover:bg-red-900/60 text-zinc-500 hover:text-red-400 border border-zinc-800 rounded-lg transition-colors cursor-pointer print:hidden"
-                        title="Delete card"
+                        className="ml-0.5 text-zinc-500 hover:text-red-400 transition-colors cursor-pointer print:hidden"
+                        title="Remove competency"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <X className="w-3 h-3" />
                       </button>
                     )}
-                    <div className="space-y-4">
-                      <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                          iconKind === 'layers'
-                            ? 'bg-red-950/40 border border-red-800/60 text-red-400'
-                            : 'bg-zinc-900 border border-zinc-700 text-zinc-200'
-                        }`}
-                      >
-                        {iconKind === 'layers' ? (
-                          <Layers className="w-5 h-5" />
-                        ) : iconKind === 'sparkles' ? (
-                          <Sparkles className="w-5 h-5" />
-                        ) : (
-                          <Compass className="w-5 h-5" />
-                        )}
-                      </div>
-                      <h3 className="text-lg font-display font-semibold text-zinc-100 print:text-zinc-950 pr-8">
-                        <EditableText
-                          value={card.title}
-                          onChange={(v) =>
-                            onUpdateSiteContent?.(
-                              'levelCards',
-                              levelCards.map((c) => (c.id === card.id ? { ...c, title: v } : c))
-                            )
-                          }
-                          isOwner={isOwner}
-                          label={`Card ${cardIdx + 1} Title`}
-                          as="span"
-                        />
-                      </h3>
-                      <p className="text-xs text-zinc-400 print:text-zinc-700 leading-relaxed">
-                        <EditableText
-                          value={card.description}
-                          onChange={(v) =>
-                            onUpdateSiteContent?.(
-                              'levelCards',
-                              levelCards.map((c) =>
-                                c.id === card.id ? { ...c, description: v } : c
-                              )
-                            )
-                          }
-                          isOwner={isOwner}
-                          label={`Card ${cardIdx + 1} Description`}
-                          multiline={true}
-                          as="span"
-                        />
-                      </p>
-                    </div>
-                    <div className="pt-2 border-t border-zinc-800/60 print:border-zinc-300 text-xs font-mono text-zinc-500 print:text-zinc-600">
-                      <EditableText
-                        value={card.tag}
-                        onChange={(v) =>
+                  </div>
+                ))}
+
+                {isOwner && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const label = newCompetencyDraft.trim();
+                      if (!label) return;
+                      const nextCard: LevelDesignCardItem = {
+                        id: `level-card-${Date.now()}`,
+                        title: label,
+                        description: '',
+                        tag: '',
+                        icon: 'compass',
+                      };
+                      onUpdateSiteContent?.('levelCards', [...levelCards, nextCard]);
+                      setNewCompetencyDraft('');
+                    }}
+                    className="inline-flex items-center gap-1.5 print:hidden"
+                  >
+                    <input
+                      type="text"
+                      value={newCompetencyDraft}
+                      onChange={(e) => setNewCompetencyDraft(e.target.value)}
+                      placeholder="+ Add item..."
+                      className="w-32 sm:w-40 px-3 py-2 bg-zinc-950/80 border border-dashed border-zinc-700 focus:border-red-500 rounded-lg text-xs sm:text-sm text-zinc-200 placeholder-zinc-500 focus:outline-none transition-colors"
+                    />
+                    <button
+                      type="submit"
+                      className="px-2.5 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-mono flex items-center gap-1 shadow-sm shadow-red-600/30 cursor-pointer whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+
+            {/* Right Half: Software */}
+            <div className="space-y-3 border-t border-zinc-800/80 pt-6 md:border-t-0 md:pt-0 md:border-l md:border-zinc-800/80 md:pl-8">
+              <div className="text-[11px] font-mono font-semibold text-zinc-400 print:text-zinc-700 uppercase tracking-[0.16em]">
+                <EditableText
+                  value={siteContent?.softwareHeading ?? 'SOFTWARE'}
+                  onChange={(v) => onUpdateSiteContent?.('softwareHeading', v)}
+                  isOwner={isOwner}
+                  label="Software Heading"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {softwareItems.map((item, swIdx) => (
+                  <div
+                    key={`${item}-${swIdx}`}
+                    className="group/chip inline-flex items-center gap-1.5 px-3.5 py-2 bg-zinc-900/80 hover:bg-zinc-800/90 border border-zinc-800 hover:border-zinc-600 rounded-lg text-xs sm:text-sm font-medium text-zinc-200 transition-colors print:bg-zinc-100 print:border-zinc-300 print:text-zinc-900 whitespace-nowrap"
+                  >
+                    <EditableText
+                      value={item}
+                      onChange={(v) =>
+                        onUpdateSiteContent?.(
+                          'softwareItems',
+                          softwareItems.map((entry, i) => (i === swIdx ? v : entry))
+                        )
+                      }
+                      isOwner={isOwner}
+                      label={`Software ${swIdx + 1}`}
+                      as="span"
+                    />
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={() =>
                           onUpdateSiteContent?.(
-                            'levelCards',
-                            levelCards.map((c) => (c.id === card.id ? { ...c, tag: v } : c))
+                            'softwareItems',
+                            softwareItems.filter((_, i) => i !== swIdx)
                           )
                         }
-                        isOwner={isOwner}
-                        label={`Card ${cardIdx + 1} Tag`}
-                      />
-                    </div>
+                        className="ml-0.5 text-zinc-500 hover:text-red-400 transition-colors cursor-pointer print:hidden"
+                        title="Remove software"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
                   </div>
-                );
-              })}
+                ))}
+
+                {isOwner && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const label = newSoftwareDraft.trim();
+                      if (!label) return;
+                      onUpdateSiteContent?.('softwareItems', [...softwareItems, label]);
+                      setNewSoftwareDraft('');
+                    }}
+                    className="inline-flex items-center gap-1.5 print:hidden"
+                  >
+                    <input
+                      type="text"
+                      value={newSoftwareDraft}
+                      onChange={(e) => setNewSoftwareDraft(e.target.value)}
+                      placeholder="+ Add software..."
+                      className="w-36 sm:w-44 px-3 py-2 bg-zinc-950/80 border border-dashed border-zinc-700 focus:border-red-500 rounded-lg text-xs sm:text-sm text-zinc-200 placeholder-zinc-500 focus:outline-none transition-colors"
+                    />
+                    <button
+                      type="submit"
+                      className="px-2.5 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-mono flex items-center gap-1 shadow-sm shadow-red-600/30 cursor-pointer whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </form>
+                )}
+              </div>
             </div>
-          )}
+          </div>
         </section>
       );
     }
