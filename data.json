@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798818124708,
+  "updatedAt": 1798818131620,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -356,7 +356,6 @@
         "Unreal Engine 5",
         "Early Game Designs",
         "Combat Pacing",
-        "Lumen GI",
         "Blueprints",
         "Perforce"
       ],
