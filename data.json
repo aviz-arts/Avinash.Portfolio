@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798828206721,
+  "updatedAt": 1798828238067,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -356,7 +356,7 @@
     "levelCards": [
       {
         "id": "level-card-1",
-        "title": "Gameplay Loops & Mechanics Design",
+        "title": "Game Design",
         "description": "Designing responsive character verbs, combat timing windows, risk/reward resource economies, and satisfying feedback feel. Iterating continuously on controller response and mechanical clarity.",
         "tag": "Systems Architecture · Player Psychology",
         "icon": "compass"
