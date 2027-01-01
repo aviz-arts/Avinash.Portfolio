@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813742004,
+  "updatedAt": 1798813777533,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -321,7 +321,7 @@
         "id": "about-stat-2",
         "value": "100% Core",
         "label": "Game Design & Lighting Focus",
-        "detail": "Strict < 16.6ms console target",
+        "detail": "Standard Pipeline",
         "highlight": true
       },
       {
