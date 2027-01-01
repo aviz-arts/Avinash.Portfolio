@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798819529333,
+  "updatedAt": 1798819544919,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -392,7 +392,7 @@
       "description": "Specialized in 3D arena spatial topology, cover height metrics, and multiplayer competitive balance.",
       "achievements": [
         "Contributed to the initial stages of game development, assisting with concept development, brainstorming, and early game-design discussions.",
-        "Standardized universal cover heights (1.1m crouch / 2.0m standing) and mantling physics across 8 release maps.",
+        "Represented the company at gaming industry events, exhibitions, and networking opportunities.",
         "Conducted look-dev lighting experiments and ACES filmic color grading to maximize player target readability across HDR displays."
       ],
       "techStack": [
