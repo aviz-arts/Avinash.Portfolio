@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798820010323,
+  "updatedAt": 1798820024327,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -414,7 +414,7 @@
       "description": "Designed encounter spaces, player progression economies, and procedural dungeon lighting pipelines.",
       "achievements": [
         "Successfully established and developed PGA (Pondicherry Gaming Association) as a growing game development and gaming community.",
-        "Prototyped player combat verbs, AI attack spacing state machines, and consumable resource economies in Unreal Engine Blueprints and C++.",
+        "Celebrated PGA's First Anniversary in 2026, marking one year of community building, collaboration, and growth.",
         "Crafted volumetric atmospheric scattering and real-time bounce rigs that elevated visual mood while remaining within GPU budgets."
       ],
       "techStack": [
