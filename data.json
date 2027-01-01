@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798816032364,
+  "updatedAt": 1798816067454,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -365,7 +365,7 @@
     },
     {
       "id": "milestone-2",
-      "year": "2022 — 2024",
+      "year": "2026",
       "role": "Senior Game & Level Designer",
       "studio": "Foundry 42 Studios · Tactical Competitive Shooter",
       "location": "Hybrid",
