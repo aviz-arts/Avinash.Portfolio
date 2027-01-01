@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798822035737,
+  "updatedAt": 1798822174186,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -415,9 +415,10 @@
         "Unreal Engine 5",
         "Roblox"
       ],
-      "photoUrl": "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80",
-      "photoCaption": "Tactical arena greybox blockout with 45° sightline wedge calculations",
-      "studioUrl": "https://techartlance.com/"
+      "photoUrl": "",
+      "photoCaption": "",
+      "studioUrl": "https://techartlance.com/",
+      "photos": []
     },
     {
       "id": "milestone-3",
