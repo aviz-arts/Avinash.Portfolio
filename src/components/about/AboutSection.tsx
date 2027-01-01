@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Zap, Mail, Plus, Trash2, X } from 'lucide-react';
+import { Zap, Mail, Plus, Trash2, X, GripVertical } from 'lucide-react';
 import {
   OwnerProfile,
   SiteContent,
@@ -64,6 +64,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   onEditSectionClick,
 }) => {
   const [newSkillDrafts, setNewSkillDrafts] = useState<Record<number, string>>({});
+  const [draggingStatId, setDraggingStatId] = useState<string | null>(null);
+  const [dragOverStatId, setDragOverStatId] = useState<string | null>(null);
 
   const defaultTools = [
     {
@@ -267,6 +269,17 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
 
   const handleDeleteStat = (id: string) => {
     const next = statsList.filter((st) => st.id !== id);
+    handleUpdate('aboutStats', next);
+  };
+
+  const handleReorderStat = (sourceId: string, targetId: string) => {
+    if (sourceId === targetId) return;
+    const fromIdx = statsList.findIndex((st) => st.id === sourceId);
+    const toIdx = statsList.findIndex((st) => st.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const next = [...statsList];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
     handleUpdate('aboutStats', next);
   };
 
@@ -535,7 +548,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
   );
 
   const renderToolsBlock = (variant: 'tools' | 'cards') => (
-    <div className="flex-1 flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {isOwner && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
           <span className="text-zinc-500 uppercase tracking-wider text-[11px]">
@@ -564,11 +577,19 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
       )}
 
       {tools.length > 0 && (
-        <div className={`flex-1 ${getBalancedContainerClass(tools.length, variant)}`}>
+        <div
+          className={`${getBalancedContainerClass(tools.length, variant).replace(
+            'auto-rows-fr',
+            'items-start'
+          )}`}
+        >
           {tools.map((group, idx) => (
             <div
               key={`${group.category}-${idx}`}
-              className={`${getBalancedItemSpanClass(idx, tools.length, variant)} group relative p-5 bg-zinc-900/40 border border-zinc-800/80 rounded-2xl space-y-3 h-full flex flex-col min-w-0`}
+              className={`${getBalancedItemSpanClass(idx, tools.length, variant).replace(
+                /\bh-full\b/g,
+                ''
+              )} group relative p-5 bg-zinc-900/40 border border-zinc-800/80 rounded-2xl space-y-3 flex flex-col min-w-0`}
             >
               {isOwner && (
                 <button
@@ -581,8 +602,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 </button>
               )}
 
-              <div className="text-xs font-mono font-semibold text-zinc-200 pb-2 border-b border-zinc-800 flex items-center gap-2 pr-6 min-w-0">
-                <div className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+              <div className="text-xs font-mono font-semibold text-zinc-200 pb-2 border-b border-zinc-800 flex items-start gap-2 pr-6 min-w-0">
+                <div className="w-2 h-2 rounded-full bg-red-500 shrink-0 mt-1" />
                 <EditableText
                   value={group.category}
                   onChange={(val) => handleRenameToolGroup(idx, val)}
@@ -592,7 +613,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 />
               </div>
 
-              <ul className="space-y-1.5 flex-1">
+              <ul className="space-y-1.5">
                 {group.items.map((item, i) => (
                   <li
                     key={i}
@@ -708,55 +729,112 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 'stats'
               )} p-6 bg-zinc-900/30 border border-zinc-800/80 rounded-2xl`}
             >
-              {statsList.map((st, idx) => (
-                <div
-                  key={st.id}
-                  className={`${getBalancedItemSpanClass(idx, statsList.length, 'stats')} group relative pr-5 min-w-0 break-words`}
-                >
-                  {isOwner && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteStat(st.id)}
-                      className="absolute top-0 right-0 p-1 text-zinc-500 hover:text-red-400 bg-zinc-950/80 border border-zinc-800 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                      title="Remove metric"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  )}
+              {statsList.map((st, idx) => {
+                const isDragging = draggingStatId === st.id;
+                const isDropTarget =
+                  dragOverStatId === st.id && draggingStatId && draggingStatId !== st.id;
 
+                return (
                   <div
-                    className={`text-2xl sm:text-3xl font-display font-bold tabular-nums ${
-                      st.highlight || idx === 1 ? 'text-red-500' : 'text-white'
+                    key={st.id}
+                    draggable={isOwner}
+                    onDragStart={(e) => {
+                      if (!isOwner) return;
+                      setDraggingStatId(st.id);
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', st.id);
+                    }}
+                    onDragOver={(e) => {
+                      if (!isOwner || !draggingStatId || draggingStatId === st.id) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (dragOverStatId !== st.id) setDragOverStatId(st.id);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverStatId === st.id) setDragOverStatId(null);
+                    }}
+                    onDrop={(e) => {
+                      if (!isOwner) return;
+                      e.preventDefault();
+                      const sourceId = draggingStatId || e.dataTransfer.getData('text/plain');
+                      if (sourceId && sourceId !== st.id) {
+                        handleReorderStat(sourceId, st.id);
+                      }
+                      setDraggingStatId(null);
+                      setDragOverStatId(null);
+                    }}
+                    onDragEnd={() => {
+                      setDraggingStatId(null);
+                      setDragOverStatId(null);
+                    }}
+                    className={`${getBalancedItemSpanClass(
+                      idx,
+                      statsList.length,
+                      'stats'
+                    )} group relative pr-8 rounded-xl p-2 -m-2 transition-all min-w-0 break-words ${
+                      isOwner ? 'cursor-grab active:cursor-grabbing hover:bg-zinc-900/60' : ''
+                    } ${isDragging ? 'opacity-40 scale-[0.98]' : ''} ${
+                      isDropTarget
+                        ? 'ring-2 ring-red-500/80 bg-red-950/20'
+                        : ''
                     }`}
                   >
-                    <EditableText
-                      value={st.value}
-                      onChange={(v) => handleUpdateStat(st.id, { value: v })}
-                      isOwner={isOwner}
-                      label="Metric Value"
-                      as="span"
-                    />
+                    {isOwner && (
+                      <div className="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
+                        <span
+                          className="p-1 text-zinc-500 hover:text-zinc-200 cursor-grab active:cursor-grabbing"
+                          title="Drag to reorder"
+                        >
+                          <GripVertical className="w-3.5 h-3.5" />
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteStat(st.id);
+                          }}
+                          className="p-1 text-zinc-500 hover:text-red-400 bg-zinc-950/80 border border-zinc-800 rounded-lg cursor-pointer"
+                          title="Remove metric"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+
+                    <div
+                      className={`text-2xl sm:text-3xl font-display font-bold tabular-nums ${
+                        st.highlight || idx === 1 ? 'text-red-500' : 'text-white'
+                      }`}
+                    >
+                      <EditableText
+                        value={st.value}
+                        onChange={(v) => handleUpdateStat(st.id, { value: v })}
+                        isOwner={isOwner}
+                        label="Metric Value"
+                        as="span"
+                      />
+                    </div>
+                    <div className="text-xs font-mono text-zinc-400 mt-1">
+                      <EditableText
+                        value={st.label}
+                        onChange={(v) => handleUpdateStat(st.id, { label: v })}
+                        isOwner={isOwner}
+                        label="Metric Label"
+                        as="span"
+                      />
+                    </div>
+                    <div className="text-[11px] text-zinc-500 mt-0.5">
+                      <EditableText
+                        value={st.detail || ''}
+                        onChange={(v) => handleUpdateStat(st.id, { detail: v })}
+                        isOwner={isOwner}
+                        label="Metric Detail"
+                        as="span"
+                      />
+                    </div>
                   </div>
-                  <div className="text-xs font-mono text-zinc-400 mt-1">
-                    <EditableText
-                      value={st.label}
-                      onChange={(v) => handleUpdateStat(st.id, { label: v })}
-                      isOwner={isOwner}
-                      label="Metric Label"
-                      as="span"
-                    />
-                  </div>
-                  <div className="text-[11px] text-zinc-500 mt-0.5">
-                    <EditableText
-                      value={st.detail || ''}
-                      onChange={(v) => handleUpdateStat(st.id, { detail: v })}
-                      isOwner={isOwner}
-                      label="Metric Detail"
-                      as="span"
-                    />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -861,8 +939,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                   if (sid === 'about:tools') {
                     return renderWrapper(
                       'about:tools',
-                      renderToolsBlock('tools'),
-                      'flex-1 flex flex-col'
+                      renderToolsBlock('tools')
                     );
                   }
                   return null;

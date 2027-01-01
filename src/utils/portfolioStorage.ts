@@ -284,17 +284,28 @@ export const DEFAULT_PARALLAX_SETTINGS: ParallaxSettings = {
   smoothing: 0.06,
 };
 
+export type MilestonePhotoAlign = 'contain' | 'top' | 'center' | 'bottom' | 'left' | 'right';
+
+export interface MilestonePhoto {
+  url: string;
+  caption?: string;
+  align?: MilestonePhotoAlign;
+}
+
 export interface ResumeMilestone {
   id: string;
   year: string;
   role: string;
   studio: string;
+  studioUrl?: string;
+  projectTitle?: string;
   location?: string;
   description: string;
   achievements: string[];
   techStack: string[];
   photoUrl?: string;
   photoCaption?: string;
+  photos?: MilestonePhoto[];
 }
 
 export const DEFAULT_RESUME_MILESTONES: ResumeMilestone[] = [

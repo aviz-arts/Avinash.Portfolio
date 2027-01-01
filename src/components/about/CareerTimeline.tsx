@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   MapPin,
   Building2,
@@ -10,12 +11,27 @@ import {
   X,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   ArrowUp,
   ArrowDown,
+  ExternalLink,
+  Link2,
+  Star,
+  Loader2,
+  AlertCircle,
+  AlignCenter,
 } from 'lucide-react';
-import { ResumeMilestone, SiteContent } from '../../utils/portfolioStorage';
+import {
+  ResumeMilestone,
+  MilestonePhoto,
+  MilestonePhotoAlign,
+  SiteContent,
+  uploadMediaFileToServer,
+} from '../../utils/portfolioStorage';
+import { compressImageFile } from '../../utils/mediaUploader';
+import { sanitizeExternalLinkUrl } from '../../utils/mediaHelpers';
 import { EditableText } from '../common/EditableText';
-import { MediaUploadField } from '../common/MediaUploadField';
 
 interface CareerTimelineProps {
   milestones: ResumeMilestone[];
@@ -29,8 +45,77 @@ interface CareerTimelineProps {
   onRemoveSection?: () => void;
 }
 
-const formatChapterLabel = (index: number) =>
-  `CHAPTER ${String(index + 1).padStart(2, '0')}`;
+const ALIGN_OPTIONS: Array<{ value: MilestonePhotoAlign; label: string }> = [
+  { value: 'contain', label: 'Fit' },
+  { value: 'top', label: 'Top' },
+  { value: 'center', label: 'Center' },
+  { value: 'bottom', label: 'Bottom' },
+  { value: 'left', label: 'Left' },
+  { value: 'right', label: 'Right' },
+];
+
+const getPhotoAlignClass = (align?: MilestonePhotoAlign): string => {
+  switch (align) {
+    case 'contain':
+      return 'object-contain bg-black';
+    case 'top':
+      return 'object-cover object-top';
+    case 'bottom':
+      return 'object-cover object-bottom';
+    case 'left':
+      return 'object-cover object-left';
+    case 'right':
+      return 'object-cover object-right';
+    case 'center':
+    default:
+      return 'object-cover object-center';
+  }
+};
+
+const getMilestonePhotos = (milestone: ResumeMilestone): MilestonePhoto[] => {
+  if (Array.isArray(milestone.photos) && milestone.photos.length > 0) {
+    return milestone.photos.filter((p) => Boolean(p && p.url));
+  }
+  if (milestone.photoUrl?.trim()) {
+    return [
+      {
+        url: milestone.photoUrl.trim(),
+        caption: milestone.photoCaption,
+        align: 'center',
+      },
+    ];
+  }
+  return [];
+};
+
+const parseCompanyAndTitle = (
+  milestone: ResumeMilestone
+): { company: string; title: string } => {
+  if (milestone.projectTitle !== undefined) {
+    return {
+      company: milestone.studio || '',
+      title: milestone.projectTitle,
+    };
+  }
+  const raw = milestone.studio || '';
+  const sepIdx = raw.indexOf(' · ');
+  if (sepIdx !== -1) {
+    return {
+      company: raw.slice(0, sepIdx).trim(),
+      title: raw.slice(sepIdx + 3).trim(),
+    };
+  }
+  return { company: raw, title: '' };
+};
+
+const getYearLabel = (milestone: ResumeMilestone): string =>
+  milestone.year?.trim() || 'Year';
+
+const getCompactYear = (milestone: ResumeMilestone): string => {
+  const raw = milestone.year?.trim() || '';
+  const match = raw.match(/\b(19|20)\d{2}\b/);
+  return match ? match[0] : raw || 'Year';
+};
 
 const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
   milestones,
@@ -43,19 +128,30 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
   onReorderMilestones,
   onRemoveSection,
 }) => {
-  const [selectedImage, setSelectedImage] = useState<{ url: string; caption?: string } | null>(null);
+  const [lightboxState, setLightboxState] = useState<{
+    milestoneId: string;
+    index: number;
+  } | null>(null);
   const [editingPhotoMilestoneId, setEditingPhotoMilestoneId] = useState<string | null>(null);
+  const [activePhotoIndexMap, setActivePhotoIndexMap] = useState<Record<string, number>>({});
   const [activeMilestoneId, setActiveMilestoneId] = useState<string | null>(
-    milestones[0]?.id ?? null
+    milestones[milestones.length - 1]?.id ?? null
   );
   const [expandedAchievements, setExpandedAchievements] = useState<Record<string, boolean>>({});
   const [newTagDrafts, setNewTagDrafts] = useState<Record<string, string>>({});
+
+  // Photo editor modal upload states
+  const [photoUrlDraft, setPhotoUrlDraft] = useState('');
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const spineContainerRef = useRef<HTMLDivElement>(null);
   const beamFillRef = useRef<HTMLDivElement>(null);
   const beamTipRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const activeIdRef = useRef<string | null>(milestones[0]?.id ?? null);
+  const activeIdRef = useRef<string | null>(milestones[milestones.length - 1]?.id ?? null);
   const geometryCacheRef = useRef<{
     height: number;
     centers: Array<{ id: string; center: number }>;
@@ -68,11 +164,29 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
     if (milestones.length === 0) {
       setActiveMilestoneId(null);
     } else if (!activeMilestoneId || !milestones.some((m) => m.id === activeMilestoneId)) {
-      setActiveMilestoneId(milestones[0].id);
+      setActiveMilestoneId(milestones[milestones.length - 1].id);
     }
   }, [milestones, activeMilestoneId]);
 
-  // Measure spine height & row centers once on mount/resize/layout change (zero per-row layout reads during scroll)
+  useEffect(() => {
+    setPhotoUrlDraft('');
+    setUploadError(null);
+    setIsDraggingOver(false);
+  }, [editingPhotoMilestoneId]);
+
+  useEffect(() => {
+    if (!editingPhotoMilestoneId && !lightboxState) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setEditingPhotoMilestoneId(null);
+        setLightboxState(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [editingPhotoMilestoneId, lightboxState]);
+
+  // Measure spine height & row centers on mount/resize/layout change
   const measureTimelineGeometry = useCallback(() => {
     const container = spineContainerRef.current;
     if (!container) return;
@@ -90,7 +204,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
     lastBeamProgressRef.current = -1;
   }, [milestones]);
 
-  // GPU-composited scroll-linked beam (scaleY) + beacon (translate3d) with zero layout thrash
+  // GPU-composited scroll-linked beam growing upward from bottom to top
   const updateScrollProgress = useCallback(() => {
     const container = spineContainerRef.current;
     const beam = beamFillRef.current;
@@ -103,15 +217,15 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
     const vh = window.innerHeight || 800;
     const focalY = vh * 0.56;
     const localFocalY = focalY - rectTop;
-    const clamped = Math.max(0, Math.min(1, localFocalY / safeHeight));
+    const clampedFromTop = Math.max(0, Math.min(1, localFocalY / safeHeight));
+    const fillFromBottom = Math.max(0.02, 1 - clampedFromTop);
 
-    if (Math.abs(clamped - lastBeamProgressRef.current) > 0.0008) {
-      lastBeamProgressRef.current = clamped;
-      beam.style.transform = `translate3d(-50%, 0, 0) scaleY(${clamped.toFixed(4)})`;
-      tip.style.transform = `translate3d(-50%, ${(clamped * safeHeight).toFixed(1)}px, 0)`;
+    if (Math.abs(fillFromBottom - lastBeamProgressRef.current) > 0.0008) {
+      lastBeamProgressRef.current = fillFromBottom;
+      beam.style.transform = `translate3d(-50%, 0, 0) scaleY(${fillFromBottom.toFixed(4)})`;
+      tip.style.transform = `translate3d(-50%, ${(clampedFromTop * safeHeight).toFixed(1)}px, 0)`;
     }
 
-    // Pure arithmetic lookup using cached row offsets
     if (centers.length > 0) {
       let closestId = centers[0].id;
       let closestDist = Infinity;
@@ -133,7 +247,6 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
     if (milestones.length === 0) return;
     let rafId = 0;
 
-    // Never cancel pending rAF during continuous scroll (prevents frame starvation/stutter)
     const scheduleUpdate = () => {
       if (rafId) return;
       rafId = requestAnimationFrame(() => {
@@ -171,13 +284,75 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
     };
   }, [milestones.length, measureTimelineGeometry, updateScrollProgress]);
 
+  const commitMilestonePhotos = (milestoneId: string, nextPhotos: MilestonePhoto[]) => {
+    onUpdateMilestone(milestoneId, {
+      photos: nextPhotos,
+      photoUrl: nextPhotos[0]?.url || '',
+      photoCaption: nextPhotos[0]?.caption || '',
+    });
+    setActivePhotoIndexMap((prev) => {
+      const current = prev[milestoneId] ?? 0;
+      const safe = nextPhotos.length > 0 ? Math.min(current, nextPhotos.length - 1) : 0;
+      return { ...prev, [milestoneId]: safe };
+    });
+  };
+
+  const handleUploadFilesToMilestone = async (
+    milestone: ResumeMilestone,
+    fileList: FileList | File[]
+  ) => {
+    const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+    if (files.length === 0) {
+      setUploadError('Please select valid image files (JPG, PNG, WebP).');
+      return;
+    }
+
+    setIsUploadingPhotos(true);
+    setUploadError(null);
+    const added: MilestonePhoto[] = [];
+
+    try {
+      for (const file of files) {
+        const compressed = await compressImageFile(file, 1920, 1080, 0.85);
+        const uploaded = await uploadMediaFileToServer(compressed, file.name);
+        const resolvedUrl = uploaded.ok && uploaded.url ? uploaded.url : compressed;
+        added.push({ url: resolvedUrl, caption: '', align: 'center' });
+      }
+
+      if (added.length > 0) {
+        const existing = getMilestonePhotos(milestone);
+        commitMilestonePhotos(milestone.id, [...existing, ...added]);
+      } else {
+        setUploadError('Could not upload selected images. Please try again.');
+      }
+    } catch {
+      setUploadError('Image upload failed. Please try smaller files or paste an image URL.');
+    } finally {
+      setIsUploadingPhotos(false);
+    }
+  };
+
+  const handleAddPhotoUrlToMilestone = (milestone: ResumeMilestone) => {
+    const trimmed = photoUrlDraft.trim();
+    if (!trimmed) return;
+    const existing = getMilestonePhotos(milestone);
+    commitMilestonePhotos(milestone.id, [
+      ...existing,
+      { url: trimmed, caption: '', align: 'center' },
+    ]);
+    setPhotoUrlDraft('');
+    setUploadError(null);
+  };
+
   const handleAddNewMilestone = () => {
     const newId = `milestone-${Date.now()}`;
     const newMilestone: ResumeMilestone = {
       id: newId,
-      year: `${new Date().getFullYear()} — Present`,
+      year: `${new Date().getFullYear()}`,
       role: 'Senior Game Designer & Technical Lighting',
-      studio: 'Studio Name · Project Title',
+      studio: 'Studio Name',
+      studioUrl: '',
+      projectTitle: 'Project Title',
       location: 'Remote / Studio',
       description:
         'Describe core gameplay loops, mechanics architecture, and level pacing systems.',
@@ -186,9 +361,9 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
         'Applied diegetic lighting to reinforce subconscious player wayfinding at 60 FPS.',
       ],
       techStack: ['Unreal Engine 5.4', 'Game Design', 'Lumen GI'],
-      photoUrl:
-        'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1200&q=80',
-      photoCaption: 'Mechanics blockout & sightline analysis pass',
+      photoUrl: '',
+      photoCaption: '',
+      photos: [],
     };
     onCreateMilestone(newMilestone);
     setActiveMilestoneId(newId);
@@ -259,7 +434,22 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
     0,
     milestones.findIndex((m) => m.id === activeMilestoneId)
   );
-  const activeBackdropPhoto = milestones[activeIndex]?.photoUrl || '';
+  const activeBackdropPhoto = milestones[activeIndex]
+    ? getMilestonePhotos(milestones[activeIndex])[0]?.url || ''
+    : '';
+
+  const editingTarget = editingPhotoMilestoneId
+    ? milestones.find((m) => m.id === editingPhotoMilestoneId) || null
+    : null;
+
+  const lightboxTarget = lightboxState
+    ? milestones.find((m) => m.id === lightboxState.milestoneId) || null
+    : null;
+  const lightboxPhotos = lightboxTarget ? getMilestonePhotos(lightboxTarget) : [];
+  const safeLightboxIndex =
+    lightboxPhotos.length > 0 && lightboxState
+      ? Math.min(lightboxState.index, lightboxPhotos.length - 1)
+      : 0;
 
   if (milestones.length === 0 && !isOwner) {
     return null;
@@ -270,18 +460,19 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
       id="career-timeline"
       className="relative rounded-3xl border border-zinc-800/80 bg-[#050507]/50 px-4 sm:px-8 lg:px-10 xl:px-12 py-10 sm:py-14 space-y-10 scroll-mt-20 print:border-zinc-300 print:bg-white print:p-4"
     >
-      {/* Viewport-bounded Atmospheric Chapter Backdrop (lightweight gradient everywhere, soft single-viewport image wash on desktop) */}
+      {/* Viewport-bounded Atmospheric Backdrop */}
       {activeBackdropPhoto && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] print:hidden"
         >
           <div className="hidden lg:block sticky top-0 h-[100dvh] max-h-full overflow-hidden">
-            {milestones.map((m) =>
-              m.photoUrl ? (
+            {milestones.map((m) => {
+              const firstPhoto = getMilestonePhotos(m)[0]?.url;
+              return firstPhoto ? (
                 <img
                   key={`bg-${m.id}`}
-                  src={m.photoUrl}
+                  src={firstPhoto}
                   alt=""
                   loading="lazy"
                   decoding="async"
@@ -289,134 +480,398 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                     m.id === activeMilestoneId ? 'opacity-[0.14]' : 'opacity-0'
                   }`}
                 />
-              ) : null
-            )}
+              ) : null;
+            })}
           </div>
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(153,27,27,0.20),transparent_62%)]" />
           <div className="absolute inset-0 bg-gradient-to-b from-[#050507]/84 via-[#050507]/62 to-[#050507]/92" />
         </div>
       )}
 
-      {/* Lightbox Modal for Milestone Photos */}
-      {selectedImage && (
-        <div
-          onClick={() => setSelectedImage(null)}
-          className="fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out animate-in fade-in duration-200 print:hidden"
-        >
+      {/* Lightbox Modal (portaled to document.body so it never clips inside ancestors) */}
+      {lightboxState &&
+        lightboxTarget &&
+        lightboxPhotos.length > 0 &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-4xl w-full bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl p-2"
+            onClick={() => setLightboxState(null)}
+            className="fixed inset-0 z-[100] bg-black/92 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out print:hidden"
           >
-            <button
-              type="button"
-              onClick={() => setSelectedImage(null)}
-              className="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/80 text-zinc-300 hover:text-white border border-zinc-700 hover:bg-zinc-800 transition-colors cursor-pointer"
-              aria-label="Close lightbox"
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-5xl w-full bg-zinc-950 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl p-2 sm:p-3 cursor-default"
             >
-              <X className="w-5 h-5" />
-            </button>
-            <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
-              <img
-                src={selectedImage.url}
-                alt={selectedImage.caption || 'Chapter capture'}
-                className="w-full h-full object-contain"
-              />
-            </div>
-            {selectedImage.caption && (
-              <p className="p-4 text-xs font-mono text-zinc-400 text-center border-t border-zinc-900 mt-2">
-                {selectedImage.caption}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Photo Uploader Modal for Specific Milestone */}
-      {editingPhotoMilestoneId && (
-        <div
-          onClick={() => setEditingPhotoMilestoneId(null)}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in print:hidden"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-lg w-full bg-zinc-950 border border-zinc-800 rounded-2xl p-6 shadow-2xl space-y-4"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-              <div className="flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-red-500" />
-                <h3 className="text-base font-display font-bold text-white">
-                  Upload Chapter Photo / Screenshot
-                </h3>
-              </div>
               <button
                 type="button"
-                onClick={() => setEditingPhotoMilestoneId(null)}
-                className="p-1 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 cursor-pointer"
+                onClick={() => setLightboxState(null)}
+                className="absolute top-4 right-4 z-20 p-2 rounded-full bg-black/80 text-zinc-300 hover:text-white border border-zinc-700 hover:bg-zinc-800 transition-colors cursor-pointer"
+                aria-label="Close lightbox"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
-            </div>
 
-            {(() => {
-              const target = milestones.find((m) => m.id === editingPhotoMilestoneId);
-              if (!target) return null;
-              return (
-                <div className="space-y-4">
-                  <MediaUploadField
-                    label="Chapter Screenshot or Photo"
-                    value={target.photoUrl || ''}
-                    onChange={(newUrl) => onUpdateMilestone(target.id, { photoUrl: newUrl })}
-                    mediaType="image"
-                    aspectRatio="video"
-                    hint="Displayed inside the viewfinder frame opposite the chapter card."
-                  />
+              <div className="relative w-full rounded-xl overflow-hidden bg-black flex items-center justify-center min-h-[240px]">
+                <img
+                  src={lightboxPhotos[safeLightboxIndex].url}
+                  alt={lightboxPhotos[safeLightboxIndex].caption || lightboxTarget.role}
+                  className="w-full h-auto max-h-[75vh] object-contain mx-auto block"
+                />
 
-                  <div>
-                    <label className="block text-xs font-mono text-zinc-400 mb-1">
-                      Photo Caption
-                    </label>
-                    <input
-                      type="text"
-                      value={target.photoCaption || ''}
-                      onChange={(e) =>
-                        onUpdateMilestone(target.id, { photoCaption: e.target.value })
-                      }
-                      placeholder="e.g. Greybox encounter blockout & sightline pass"
-                      className="w-full px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-200 focus:outline-none focus:border-red-500 transition-colors"
-                    />
-                  </div>
-
-                  <div className="flex justify-between items-center pt-2">
-                    {target.photoUrl ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onUpdateMilestone(target.id, { photoUrl: '', photoCaption: '' });
-                          setEditingPhotoMilestoneId(null);
-                        }}
-                        className="px-3 py-1.5 text-xs font-mono text-red-400 hover:text-red-300 bg-red-950/40 border border-red-900/50 rounded-lg cursor-pointer"
-                      >
-                        Remove Photo
-                      </button>
-                    ) : (
-                      <span />
-                    )}
+                {lightboxPhotos.length > 1 && (
+                  <>
                     <button
                       type="button"
-                      onClick={() => setEditingPhotoMilestoneId(null)}
-                      className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-medium rounded-lg text-xs font-sans transition-colors cursor-pointer"
+                      onClick={() =>
+                        setLightboxState({
+                          milestoneId: lightboxTarget.id,
+                          index:
+                            (safeLightboxIndex - 1 + lightboxPhotos.length) %
+                            lightboxPhotos.length,
+                        })
+                      }
+                      aria-label="Previous photo"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-zinc-950/80 hover:bg-red-600 border border-zinc-700 text-white transition-colors cursor-pointer"
                     >
-                      Done
+                      <ChevronLeft className="w-5 h-5" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightboxState({
+                          milestoneId: lightboxTarget.id,
+                          index: (safeLightboxIndex + 1) % lightboxPhotos.length,
+                        })
+                      }
+                      aria-label="Next photo"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-zinc-950/80 hover:bg-red-600 border border-zinc-700 text-white transition-colors cursor-pointer"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                    <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-zinc-950/85 border border-zinc-800 text-xs font-mono text-zinc-200 tabular-nums">
+                      {safeLightboxIndex + 1} / {lightboxPhotos.length}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {(lightboxPhotos[safeLightboxIndex].caption || getYearLabel(lightboxTarget)) && (
+                <p className="p-3 text-xs font-mono text-zinc-400 text-center border-t border-zinc-900 mt-2">
+                  {lightboxPhotos[safeLightboxIndex].caption ||
+                    `${getYearLabel(lightboxTarget)} · ${lightboxTarget.role}`}
+                </p>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Multi-Photo Upload & Per-Photo Alignment Modal (portaled to document.body) */}
+      {editingTarget &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            onClick={() => setEditingPhotoMilestoneId(null)}
+            className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 print:hidden"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-3xl max-h-[90vh] bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            >
+              {/* Modal Header */}
+              <div className="px-5 sm:px-6 py-4 border-b border-zinc-800 bg-zinc-900/60 flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ImageIcon className="w-4 h-4 text-red-500 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-base font-display font-bold text-white truncate">
+                      Manage Photos · {getYearLabel(editingTarget)}
+                    </h3>
+                    <p className="text-[11px] font-mono text-zinc-400 truncate">
+                      Upload multiple photos and adjust alignment for each one
+                    </p>
                   </div>
                 </div>
-              );
-            })()}
-          </div>
-        </div>
-      )}
+                <button
+                  type="button"
+                  onClick={() => setEditingPhotoMilestoneId(null)}
+                  className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 cursor-pointer shrink-0"
+                  aria-label="Close photo editor"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
-      {/* Header & Interactive Chapter Index Scrubber */}
+              {/* Scrollable Modal Body */}
+              <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+                {/* Multi-file Drop Zone */}
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingOver(true);
+                  }}
+                  onDragLeave={() => setIsDraggingOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDraggingOver(false);
+                    if (e.dataTransfer.files?.length) {
+                      handleUploadFilesToMilestone(editingTarget, e.dataTransfer.files);
+                    }
+                  }}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`relative border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-colors ${
+                    isDraggingOver
+                      ? 'border-red-500 bg-red-950/20'
+                      : 'border-zinc-800 hover:border-red-500/60 bg-zinc-900/40'
+                  }`}
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files?.length) {
+                        handleUploadFilesToMilestone(editingTarget, e.target.files);
+                        e.target.value = '';
+                      }
+                    }}
+                  />
+                  {isUploadingPhotos ? (
+                    <div className="flex flex-col items-center gap-2 text-zinc-300">
+                      <Loader2 className="w-6 h-6 text-red-500 animate-spin" />
+                      <span className="text-xs font-mono">Uploading &amp; optimizing photos...</span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-1.5 text-zinc-400">
+                      <Upload className="w-6 h-6 text-red-500" />
+                      <span className="text-xs font-medium text-zinc-200">
+                        Click to select multiple photos or drag &amp; drop here
+                      </span>
+                      <span className="text-[11px] font-mono text-zinc-500">
+                        JPG, PNG, WebP · Auto-optimized
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Add by URL */}
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <Link2 className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="url"
+                      value={photoUrlDraft}
+                      onChange={(e) => setPhotoUrlDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddPhotoUrlToMilestone(editingTarget);
+                        }
+                      }}
+                      placeholder="Or paste an image URL (https://...) and click Add"
+                      className="w-full pl-9 pr-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-red-500"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAddPhotoUrlToMilestone(editingTarget)}
+                    className="px-3.5 py-2 bg-zinc-800 hover:bg-red-600 text-zinc-200 hover:text-white rounded-lg text-xs font-mono font-medium transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add</span>
+                  </button>
+                </div>
+
+                {uploadError && (
+                  <div className="p-3 rounded-lg bg-red-950/50 border border-red-800/60 text-xs font-mono text-red-300 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{uploadError}</span>
+                  </div>
+                )}
+
+                {/* Uploaded Photos List with Per-Photo Alignment */}
+                {(() => {
+                  const targetPhotos = getMilestonePhotos(editingTarget);
+                  if (targetPhotos.length === 0) {
+                    return (
+                      <div className="py-8 text-center text-xs font-mono text-zinc-500 border border-dashed border-zinc-800 rounded-xl">
+                        No photos added for {getYearLabel(editingTarget)} yet.
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="space-y-4">
+                      <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">
+                        Uploaded Photos ({targetPhotos.length})
+                      </div>
+
+                      {targetPhotos.map((photo, pIdx) => {
+                        const currentAlign: MilestonePhotoAlign = photo.align || 'center';
+                        return (
+                          <div
+                            key={`${photo.url.slice(0, 24)}-${pIdx}`}
+                            className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-4"
+                          >
+                            {/* Live Preview with Active Alignment */}
+                            <div className="relative aspect-[16/10] w-full rounded-lg overflow-hidden bg-black border border-zinc-800">
+                              <img
+                                src={photo.url}
+                                alt={photo.caption || `Photo ${pIdx + 1}`}
+                                className={`w-full h-full ${getPhotoAlignClass(currentAlign)}`}
+                              />
+                              <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-zinc-200 border border-white/10">
+                                {pIdx === 0 ? 'Cover' : `#${pIdx + 1}`}
+                              </span>
+                            </div>
+
+                            {/* Controls */}
+                            <div className="space-y-3 min-w-0 flex flex-col justify-between">
+                              <div className="space-y-2.5">
+                                {/* Per-Photo Alignment Picker */}
+                                <div>
+                                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 uppercase mb-1.5">
+                                    <AlignCenter className="w-3 h-3 text-red-500" />
+                                    <span>Photo Alignment</span>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {ALIGN_OPTIONS.map((opt) => (
+                                      <button
+                                        key={opt.value}
+                                        type="button"
+                                        onClick={() => {
+                                          const next = targetPhotos.map((item, idx) =>
+                                            idx === pIdx ? { ...item, align: opt.value } : item
+                                          );
+                                          commitMilestonePhotos(editingTarget.id, next);
+                                        }}
+                                        className={`px-2.5 py-1 rounded-md text-[11px] font-mono border transition-colors cursor-pointer ${
+                                          currentAlign === opt.value
+                                            ? 'bg-red-600 border-red-500 text-white font-semibold'
+                                            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                                        }`}
+                                      >
+                                        {opt.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* Caption Input */}
+                                <div>
+                                  <label className="block text-[10px] font-mono text-zinc-400 uppercase mb-1">
+                                    Caption
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={photo.caption || ''}
+                                    onChange={(e) => {
+                                      const next = targetPhotos.map((item, idx) =>
+                                        idx === pIdx
+                                          ? { ...item, caption: e.target.value }
+                                          : item
+                                      );
+                                      commitMilestonePhotos(editingTarget.id, next);
+                                    }}
+                                    placeholder="Optional caption for this photo"
+                                    className="w-full px-2.5 py-1.5 bg-zinc-950 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-red-500"
+                                  />
+                                </div>
+                              </div>
+
+                              {/* Order / Cover / Delete Actions */}
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+                                <div className="flex items-center gap-1.5">
+                                  {pIdx > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = [...targetPhotos];
+                                        const [moved] = next.splice(pIdx, 1);
+                                        next.unshift(moved);
+                                        commitMilestonePhotos(editingTarget.id, next);
+                                      }}
+                                      className="px-2 py-1 rounded-md bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-[10px] font-mono text-zinc-300 flex items-center gap-1 cursor-pointer"
+                                      title="Set as first cover photo"
+                                    >
+                                      <Star className="w-3 h-3 text-amber-400" />
+                                      <span>Set Cover</span>
+                                    </button>
+                                  )}
+                                  {pIdx > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = [...targetPhotos];
+                                        [next[pIdx - 1], next[pIdx]] = [
+                                          next[pIdx],
+                                          next[pIdx - 1],
+                                        ];
+                                        commitMilestonePhotos(editingTarget.id, next);
+                                      }}
+                                      className="p-1 rounded-md bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
+                                      title="Move earlier"
+                                    >
+                                      <ChevronLeft className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                  {pIdx < targetPhotos.length - 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = [...targetPhotos];
+                                        [next[pIdx + 1], next[pIdx]] = [
+                                          next[pIdx],
+                                          next[pIdx + 1],
+                                        ];
+                                        commitMilestonePhotos(editingTarget.id, next);
+                                      }}
+                                      className="p-1 rounded-md bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white cursor-pointer"
+                                      title="Move later"
+                                    >
+                                      <ChevronRight className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const next = targetPhotos.filter((_, idx) => idx !== pIdx);
+                                    commitMilestonePhotos(editingTarget.id, next);
+                                  }}
+                                  className="px-2.5 py-1 rounded-md bg-red-950/40 hover:bg-red-900/60 border border-red-900/50 text-[10px] font-mono text-red-400 flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>Remove</span>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-5 sm:px-6 py-3.5 border-t border-zinc-800 bg-zinc-900/60 flex items-center justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setEditingPhotoMilestoneId(null)}
+                  className="px-5 py-2 bg-red-600 hover:bg-red-500 text-white font-medium rounded-lg text-xs font-sans transition-colors cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Header & Interactive Year Jump Bar */}
       <div className="relative z-10 flex flex-col xl:flex-row xl:items-end justify-between gap-6">
         <div className="space-y-2 min-w-0">
           {(isOwner ||
@@ -448,23 +903,24 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
         <div className="flex flex-wrap items-center gap-4 print:hidden">
           {milestones.length > 1 && (
             <nav
-              aria-label="Chapter timeline compact jump"
+              aria-label="Timeline year compact jump"
               className="flex xl:hidden flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-mono"
             >
-              {milestones.map((m, idx) => {
+              {milestones.map((m) => {
                 const isSelected = activeMilestoneId === m.id;
+                const compactYear = getCompactYear(m);
                 return (
                   <button
                     key={`jump-mobile-${m.id}`}
                     type="button"
                     onClick={() => handleJumpToMilestone(m.id)}
                     className={`flex items-center gap-2 transition-colors cursor-pointer ${
-                      isSelected ? 'text-white font-bold tracking-[0.14em]' : 'text-zinc-500 hover:text-zinc-300'
+                      isSelected
+                        ? 'text-white font-bold tracking-[0.1em]'
+                        : 'text-zinc-500 hover:text-zinc-300'
                     }`}
                   >
-                    {isSelected && (
-                      <span className="uppercase">{formatChapterLabel(idx)}</span>
-                    )}
+                    <span>{compactYear}</span>
                     <span
                       className={`rounded-full transition-colors duration-200 ${
                         isSelected
@@ -494,7 +950,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                 className="px-3.5 py-2 bg-red-600 hover:bg-red-500 text-white font-medium rounded-xl text-xs flex items-center gap-1.5 transition-colors font-sans cursor-pointer shadow-sm shadow-red-600/30 whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span>Add Chapter</span>
+                <span>Add Entry</span>
               </button>
               {onRemoveSection && (
                 <button
@@ -516,7 +972,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
       {milestones.length === 0 ? (
         <div className="relative z-10 p-10 border-2 border-dashed border-zinc-800 rounded-2xl text-center space-y-3">
           <p className="text-xs font-mono text-zinc-500">
-            No career chapters yet. Add your first timeline chapter.
+            No career timeline entries yet. Add your first entry.
           </p>
           {isOwner && (
             <button
@@ -525,675 +981,784 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
               className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-medium rounded-xl text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add First Chapter</span>
+              <span>Add First Entry</span>
             </button>
           )}
         </div>
       ) : (
-        /* Alternating Split-Spine Chapter Timeline + Dedicated Sticky Chapter Rail (xl+) */
+        /* Bottom-up Year Timeline + Sticky Right Year Rail */
         <div
           className={`relative z-10 ${
             milestones.length > 1
-              ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_152px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_168px] 2xl:gap-10'
+              ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_136px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_152px] 2xl:gap-10'
               : ''
           } print:block`}
         >
-        <div
-          ref={spineContainerRef}
-          className="relative min-w-0 pl-9 sm:pl-11 lg:pl-0 space-y-12 lg:space-y-20 print:pl-0 print:space-y-6"
-        >
-          {/* Base Static Spine Rail (left on mobile/tablet, dead center on lg+) */}
           <div
-            aria-hidden="true"
-            className="absolute left-[12px] sm:left-[16px] lg:left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-zinc-700/60 print:hidden"
-          />
+            ref={spineContainerRef}
+            className="relative min-w-0 pl-9 sm:pl-11 lg:pl-0 space-y-10 lg:space-y-16 print:pl-0 print:space-y-6"
+          >
+            {/* Base Static Spine Rail */}
+            <div
+              aria-hidden="true"
+              className="absolute left-[12px] sm:left-[16px] lg:left-1/2 -translate-x-1/2 top-0 bottom-0 w-px bg-zinc-700/60 print:hidden"
+            />
 
-          {/* Scroll-Linked Emissive Crimson Spine Beam (GPU scaleY only — zero layout/paint on scroll) */}
-          <div
-            ref={beamFillRef}
-            aria-hidden="true"
-            style={{
-              transform: 'translate3d(-50%, 0, 0) scaleY(0)',
-              transformOrigin: 'top center',
-              willChange: 'transform',
-            }}
-            className="absolute left-[12px] sm:left-[16px] lg:left-1/2 top-0 bottom-0 w-[2px] bg-gradient-to-b from-red-900 via-red-600 to-red-500 shadow-[0_0_10px_rgba(220,38,38,0.7)] rounded-full pointer-events-none print:hidden"
-          />
+            {/* Scroll-Linked Emissive Crimson Beam growing upward from bottom */}
+            <div
+              ref={beamFillRef}
+              aria-hidden="true"
+              style={{
+                transform: 'translate3d(-50%, 0, 0) scaleY(0.1)',
+                transformOrigin: 'bottom center',
+                willChange: 'transform',
+              }}
+              className="absolute left-[12px] sm:left-[16px] lg:left-1/2 top-0 bottom-0 w-[2px] bg-gradient-to-t from-red-900 via-red-600 to-red-500 shadow-[0_0_10px_rgba(220,38,38,0.7)] rounded-full pointer-events-none print:hidden"
+            />
 
-          {/* Leading Crimson Beacon Tip (GPU translate3d only — zero layout/paint on scroll) */}
-          <div
-            ref={beamTipRef}
-            aria-hidden="true"
-            style={{
-              transform: 'translate3d(-50%, 0, 0)',
-              willChange: 'transform',
-            }}
-            className="absolute left-[12px] sm:left-[16px] lg:left-1/2 top-0 -mt-[5px] w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_2px_rgba(239,68,68,0.85)] pointer-events-none z-20 print:hidden"
-          />
+            {/* Leading Crimson Beacon Tip */}
+            <div
+              ref={beamTipRef}
+              aria-hidden="true"
+              style={{
+                transform: 'translate3d(-50%, 0, 0)',
+                willChange: 'transform',
+              }}
+              className="absolute left-[12px] sm:left-[16px] lg:left-1/2 top-0 -mt-[5px] w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_10px_2px_rgba(239,68,68,0.85)] pointer-events-none z-20 print:hidden"
+            />
 
-          {milestones.map((milestone, index) => {
-            const chapterLabel = formatChapterLabel(index);
-            const hasPhoto = Boolean(milestone.photoUrl);
-            const photoOnLeft = index % 2 === 0;
-            const isActive = activeMilestoneId === milestone.id;
-            const isAchievementsOpen = isOwner || Boolean(expandedAchievements[milestone.id]);
-            const visibleTags = milestone.techStack
-              .map((tech, originalIdx) => ({ tech, originalIdx }))
-              .filter(({ tech }) => isOwner || Boolean(tech.trim()));
+            {milestones.map((milestone, index) => {
+              const yearLabel = getYearLabel(milestone);
+              const { company, title: projectTitle } = parseCompanyAndTitle(milestone);
+              const companyHref = sanitizeExternalLinkUrl(milestone.studioUrl);
+              const photos = getMilestonePhotos(milestone);
+              const activePhotoIdx =
+                photos.length > 0
+                  ? Math.min(activePhotoIndexMap[milestone.id] ?? 0, photos.length - 1)
+                  : 0;
+              const currentPhoto = photos[activePhotoIdx];
+              const cardOnLeft = index % 2 === 0;
+              const isActive = activeMilestoneId === milestone.id;
+              const isAchievementsOpen = isOwner || Boolean(expandedAchievements[milestone.id]);
+              const visibleTags = milestone.techStack
+                .map((tech, originalIdx) => ({ tech, originalIdx }))
+                .filter(({ tech }) => isOwner || Boolean(tech.trim()));
 
-            const photoPanel = hasPhoto ? (
-              <div className="space-y-2 w-full">
+              const cardPanel = (
                 <div
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveMilestoneId(milestone.id);
-                    setSelectedImage({
-                      url: milestone.photoUrl || '',
-                      caption: milestone.photoCaption || `${chapterLabel} · ${milestone.role}`,
-                    });
-                  }}
-                  className={`relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-zinc-950 border transition-colors duration-300 cursor-zoom-in group/photo shadow-xl ${
+                  className={`relative rounded-2xl p-5 sm:p-6 border transition-colors duration-300 overflow-hidden print:bg-white print:border-zinc-300 print:shadow-none ${
                     isActive
-                      ? 'border-zinc-700/90 shadow-black/70'
-                      : 'border-zinc-800/80 shadow-black/50 hover:border-zinc-700'
+                      ? 'bg-[#0b0b0f]/95 border-red-500/40 shadow-[0_18px_42px_-16px_rgba(0,0,0,0.82),0_0_22px_-12px_rgba(239,68,68,0.42)]'
+                      : 'bg-[#0a0a0e]/92 border-zinc-800/85 hover:border-zinc-700/90 shadow-lg shadow-black/50'
                   }`}
                 >
-                  <img
-                    src={milestone.photoUrl}
-                    alt={milestone.photoCaption || milestone.role}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover group-hover/photo:scale-[1.03] transition-transform duration-500 ease-out"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/25" />
-
-                  {/* Viewfinder L-Corner Brackets */}
+                  {/* Signature Top-Edge Crimson Rim Light */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-3.5 left-3.5 w-4 h-4 border-t border-l border-white/60 transition-colors duration-200 group-hover/photo:border-red-400"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-3.5 right-3.5 w-4 h-4 border-t border-r border-white/40 opacity-0 group-hover/photo:opacity-100 transition-opacity duration-200"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-3.5 left-3.5 w-4 h-4 border-b border-l border-white/40 opacity-0 group-hover/photo:opacity-100 transition-opacity duration-200"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-3.5 right-3.5 w-4 h-4 border-b border-r border-white/60 transition-colors duration-200 group-hover/photo:border-red-400"
+                    className={`pointer-events-none absolute inset-x-0 top-0 h-px transition-opacity duration-500 print:hidden ${
+                      isActive ? 'opacity-100' : 'opacity-45 group-hover/row:opacity-85'
+                    }`}
+                    style={{
+                      background:
+                        'linear-gradient(90deg, rgba(220,38,38,0.95) 0%, rgba(239,68,68,0.55) 45%, rgba(153,27,27,0.12) 100%)',
+                    }}
                   />
 
-                  {/* Bottom-Left Chapter Stamp + Zoom Hint */}
-                  <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-3">
-                    <div>
-                      <div className="text-[11px] font-mono font-bold tracking-[0.18em] uppercase text-white drop-shadow">
-                        {chapterLabel}
-                      </div>
-                      {milestone.photoCaption && (
-                        <p className="text-[11px] font-mono text-zinc-300/90 line-clamp-1 mt-0.5 max-w-[260px] drop-shadow">
-                          {milestone.photoCaption}
-                        </p>
+                  <div className="space-y-4">
+                    {/* 1. Year Line + Owner Controls */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-mono text-red-500 font-bold tracking-[0.16em] uppercase print:text-red-700 whitespace-nowrap">
+                        <EditableText
+                          value={milestone.year}
+                          onChange={(v) => onUpdateMilestone(milestone.id, { year: v })}
+                          isOwner={isOwner}
+                          label="Year / Period"
+                          placeholder="e.g. 2024 — Present"
+                        />
+                      </span>
+
+                      {isOwner && (
+                        <div className="flex items-center gap-1 shrink-0 print:hidden">
+                          {onReorderMilestones && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={index === 0}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMoveMilestone(index, 'up');
+                                }}
+                                className="p-1 text-zinc-500 hover:text-white disabled:opacity-30 rounded hover:bg-zinc-900 cursor-pointer disabled:cursor-not-allowed"
+                                title="Move entry up"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={index === milestones.length - 1}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMoveMilestone(index, 'down');
+                                }}
+                                className="p-1 text-zinc-500 hover:text-white disabled:opacity-30 rounded hover:bg-zinc-900 cursor-pointer disabled:cursor-not-allowed"
+                                title="Move entry down"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingPhotoMilestoneId(milestone.id);
+                            }}
+                            className="px-2 py-1 text-[10px] font-mono text-red-400 hover:text-white bg-red-950/40 hover:bg-red-900/60 border border-red-800/50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                            title="Upload or manage photos"
+                          >
+                            <Upload className="w-3 h-3" />
+                            <span>
+                              {photos.length > 0 ? `Photos (${photos.length})` : 'Add Photos'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteMilestone(milestone.id);
+                            }}
+                            className="p-1 text-zinc-500 hover:text-red-400 rounded hover:bg-zinc-900 cursor-pointer"
+                            title="Delete entry"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       )}
                     </div>
-                    <span className="p-1.5 rounded-lg bg-black/75 border border-white/15 text-white opacity-75 group-hover/photo:opacity-100 transition-opacity shrink-0 print:hidden">
-                      <ZoomIn className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </div>
 
-                {isOwner && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-zinc-500 px-1 print:hidden">
-                    <div className="min-w-0 flex-1">
-                      <EditableText
-                        value={milestone.photoCaption ?? ''}
-                        onChange={(v) => onUpdateMilestone(milestone.id, { photoCaption: v })}
-                        isOwner={isOwner}
-                        label="Photo Caption"
-                        placeholder="Add photo caption"
-                      />
+                    {/* 2. Role, Clickable Company, Title Below Company, Location */}
+                    <div className="space-y-2">
+                      <h4 className="text-xl sm:text-2xl font-display font-bold text-white leading-snug tracking-tight print:text-zinc-950">
+                        <EditableText
+                          value={milestone.role}
+                          onChange={(v) => onUpdateMilestone(milestone.id, { role: v })}
+                          isOwner={isOwner}
+                          label="Role"
+                          as="span"
+                        />
+                      </h4>
+
+                      {/* Company Name (clickable link to website when studioUrl is set) */}
+                      {(isOwner || company) && (
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono">
+                            <span className="inline-flex items-center gap-1.5 text-zinc-200 min-w-0">
+                              <Building2 className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                              {isOwner ? (
+                                <EditableText
+                                  value={company}
+                                  onChange={(v) =>
+                                    onUpdateMilestone(milestone.id, {
+                                      studio: v,
+                                      projectTitle,
+                                    })
+                                  }
+                                  isOwner={isOwner}
+                                  label="Company Name"
+                                  placeholder="Add company name"
+                                />
+                              ) : companyHref ? (
+                                <a
+                                  href={companyHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="text-zinc-200 hover:text-red-400 inline-flex items-center gap-1 underline underline-offset-4 decoration-zinc-700 hover:decoration-red-500 transition-colors"
+                                >
+                                  <span>{company}</span>
+                                  <ExternalLink className="w-3 h-3 shrink-0" />
+                                </a>
+                              ) : (
+                                <span>{company}</span>
+                              )}
+                            </span>
+
+                            {(isOwner || milestone.location) && (
+                              <span className="inline-flex items-center gap-1.5 text-zinc-400 print:text-zinc-700 min-w-0">
+                                <MapPin className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                                <EditableText
+                                  value={milestone.location || ''}
+                                  onChange={(v) =>
+                                    onUpdateMilestone(milestone.id, { location: v })
+                                  }
+                                  isOwner={isOwner}
+                                  label="Location"
+                                  placeholder="Add location"
+                                />
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Owner Company Website Link Input */}
+                          {isOwner && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex items-center gap-2 print:hidden"
+                            >
+                              <div className="relative flex-1 min-w-0">
+                                <Link2 className="w-3 h-3 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                  type="url"
+                                  value={milestone.studioUrl || ''}
+                                  onChange={(e) =>
+                                    onUpdateMilestone(milestone.id, {
+                                      studioUrl: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Paste company website link (https://...)"
+                                  className="w-full pl-7 pr-2.5 py-1 bg-zinc-950/80 border border-zinc-800 rounded-md text-[11px] font-mono text-zinc-300 placeholder-zinc-600 focus:outline-none focus:border-red-500"
+                                />
+                              </div>
+                              {companyHref && (
+                                <a
+                                  href={companyHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 transition-colors shrink-0"
+                                  title="Open company website"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Project Title listed BELOW company */}
+                          {(isOwner || projectTitle) && (
+                            <div className="text-xs font-mono text-zinc-400 pl-5">
+                              <EditableText
+                                value={projectTitle}
+                                onChange={(v) =>
+                                  onUpdateMilestone(milestone.id, {
+                                    studio: company,
+                                    projectTitle: v,
+                                  })
+                                }
+                                isOwner={isOwner}
+                                label="Project Title"
+                                placeholder="Add project / title below company"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <div className="flex items-center gap-2.5 shrink-0">
+
+                    {/* 3. Photos Gallery (ABOVE description, achievements, and tags) */}
+                    {currentPhoto ? (
+                      <div className="space-y-2 pt-1">
+                        <div
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveMilestoneId(milestone.id);
+                            setLightboxState({
+                              milestoneId: milestone.id,
+                              index: activePhotoIdx,
+                            });
+                          }}
+                          className={`relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-black border transition-colors duration-300 cursor-zoom-in group/photo ${
+                            isActive
+                              ? 'border-zinc-700/90'
+                              : 'border-zinc-800/80 hover:border-zinc-700'
+                          }`}
+                        >
+                          <img
+                            src={currentPhoto.url}
+                            alt={currentPhoto.caption || milestone.role}
+                            loading="lazy"
+                            decoding="async"
+                            className={`w-full h-full ${getPhotoAlignClass(
+                              currentPhoto.align
+                            )} transition-transform duration-500 ease-out group-hover/photo:scale-[1.02]`}
+                          />
+
+                          {/* Prev/Next Controls for multi-photo gallery */}
+                          {photos.length > 1 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActivePhotoIndexMap((prev) => ({
+                                    ...prev,
+                                    [milestone.id]:
+                                      (activePhotoIdx - 1 + photos.length) % photos.length,
+                                  }));
+                                }}
+                                aria-label="Previous photo"
+                                className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-zinc-950/80 hover:bg-red-600 border border-zinc-700/80 text-white transition-colors cursor-pointer print:hidden"
+                              >
+                                <ChevronLeft className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActivePhotoIndexMap((prev) => ({
+                                    ...prev,
+                                    [milestone.id]: (activePhotoIdx + 1) % photos.length,
+                                  }));
+                                }}
+                                aria-label="Next photo"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-zinc-950/80 hover:bg-red-600 border border-zinc-700/80 text-white transition-colors cursor-pointer print:hidden"
+                              >
+                                <ChevronRight className="w-4 h-4" />
+                              </button>
+                              <span className="absolute bottom-2.5 left-3 px-2 py-0.5 rounded-full bg-black/80 border border-white/10 text-[10px] font-mono text-zinc-200 tabular-nums">
+                                {activePhotoIdx + 1} / {photos.length}
+                              </span>
+                            </>
+                          )}
+
+                          {/* Bottom-right Zoom Hint */}
+                          <span className="absolute bottom-2.5 right-3 p-1.5 rounded-lg bg-black/75 border border-white/15 text-white opacity-75 group-hover/photo:opacity-100 transition-opacity print:hidden">
+                            <ZoomIn className="w-3.5 h-3.5" />
+                          </span>
+                        </div>
+
+                        {/* Photo Caption */}
+                        {currentPhoto.caption && (
+                          <p className="text-[11px] font-mono text-zinc-400 px-0.5">
+                            {currentPhoto.caption}
+                          </p>
+                        )}
+
+                        {/* Thumbnail Strip when multiple photos exist */}
+                        {photos.length > 1 && (
+                          <div className="flex items-center gap-2 overflow-x-auto pb-1 print:hidden">
+                            {photos.map((p, pIdx) => (
+                              <button
+                                key={`${p.url.slice(0, 20)}-${pIdx}`}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActivePhotoIndexMap((prev) => ({
+                                    ...prev,
+                                    [milestone.id]: pIdx,
+                                  }));
+                                }}
+                                className={`relative shrink-0 w-16 h-11 rounded-md overflow-hidden border-2 bg-black transition-all cursor-pointer ${
+                                  pIdx === activePhotoIdx
+                                    ? 'border-red-500 opacity-100'
+                                    : 'border-zinc-800 opacity-60 hover:opacity-100'
+                                }`}
+                                aria-label={`Show photo ${pIdx + 1}`}
+                              >
+                                <img
+                                  src={p.url}
+                                  alt={p.caption || `Thumbnail ${pIdx + 1}`}
+                                  className={`w-full h-full ${getPhotoAlignClass(p.align)}`}
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Owner Quick Action Row */}
+                        {isOwner && (
+                          <div className="flex items-center justify-end gap-3 text-[11px] font-mono px-0.5 print:hidden">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingPhotoMilestoneId(milestone.id);
+                              }}
+                              className="text-red-400 hover:underline cursor-pointer"
+                            >
+                              Edit / Add Photos &amp; Alignment
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ) : isOwner ? (
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setEditingPhotoMilestoneId(milestone.id);
                         }}
-                        className="text-red-400 hover:underline cursor-pointer"
+                        className="w-full py-8 rounded-xl border-2 border-dashed border-zinc-800 hover:border-red-500/60 bg-zinc-950/60 flex flex-col items-center justify-center gap-1.5 text-zinc-500 hover:text-red-400 transition-colors cursor-pointer print:hidden"
                       >
-                        Change
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onUpdateMilestone(milestone.id, { photoUrl: '', photoCaption: '' });
-                        }}
-                        className="text-zinc-500 hover:text-red-400 cursor-pointer"
-                        title="Remove photo"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : isOwner ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setEditingPhotoMilestoneId(milestone.id);
-                }}
-                className="w-full aspect-[16/10] rounded-2xl border-2 border-dashed border-zinc-800 hover:border-red-500/60 bg-zinc-950/60 flex flex-col items-center justify-center gap-2 text-zinc-500 hover:text-red-400 transition-colors cursor-pointer print:hidden"
-              >
-                <Upload className="w-5 h-5" />
-                <span className="text-xs font-mono">+ Upload {chapterLabel} Photo</span>
-              </button>
-            ) : null;
-
-            const cardPanel = (
-              <div
-                className={`relative rounded-2xl p-5 sm:p-7 border transition-colors duration-300 overflow-hidden print:bg-white print:border-zinc-300 print:shadow-none ${
-                  isActive
-                    ? 'bg-[#0b0b0f]/95 border-red-500/40 shadow-[0_18px_42px_-16px_rgba(0,0,0,0.82),0_0_22px_-12px_rgba(239,68,68,0.42)]'
-                    : 'bg-[#0a0a0e]/92 border-zinc-800/85 hover:border-zinc-700/90 shadow-lg shadow-black/50'
-                }`}
-              >
-                {/* Signature Top-Edge Crimson→White Rim Light */}
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-x-0 top-0 h-px transition-opacity duration-500 print:hidden ${
-                    isActive ? 'opacity-100' : 'opacity-45 group-hover/row:opacity-85'
-                  }`}
-                  style={{
-                    background:
-                      'linear-gradient(90deg, rgba(220,38,38,0.95) 0%, rgba(239,68,68,0.55) 45%, rgba(153,27,27,0.12) 100%)',
-                  }}
-                />
-
-                <div className="space-y-4">
-                  {/* Top Chapter Line + Owner Actions */}
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono min-w-0">
-                      <span className="text-red-500 font-bold tracking-[0.2em] uppercase print:text-red-700 whitespace-nowrap shrink-0">
-                        {chapterLabel}
-                      </span>
-                      {(isOwner || milestone.year) && (
-                        <>
-                          <span aria-hidden="true" className="text-zinc-600 shrink-0">
-                            /
-                          </span>
-                          <span className="text-zinc-300 print:text-zinc-700 whitespace-nowrap">
-                            <EditableText
-                              value={milestone.year}
-                              onChange={(v) => onUpdateMilestone(milestone.id, { year: v })}
-                              isOwner={isOwner}
-                              label="Chapter Year / Status"
-                              placeholder="Add year or status"
-                            />
-                          </span>
-                        </>
-                      )}
-                    </div>
-
-                    {isOwner && (
-                      <div className="flex items-center gap-1 shrink-0 print:hidden">
-                        {onReorderMilestones && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={index === 0}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleMoveMilestone(index, 'up');
-                              }}
-                              className="p-1 text-zinc-500 hover:text-white disabled:opacity-30 rounded hover:bg-zinc-900 cursor-pointer disabled:cursor-not-allowed"
-                              title="Move chapter up"
-                            >
-                              <ArrowUp className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={index === milestones.length - 1}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleMoveMilestone(index, 'down');
-                              }}
-                              className="p-1 text-zinc-500 hover:text-white disabled:opacity-30 rounded hover:bg-zinc-900 cursor-pointer disabled:cursor-not-allowed"
-                              title="Move chapter down"
-                            >
-                              <ArrowDown className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditingPhotoMilestoneId(milestone.id);
-                          }}
-                          className="px-2 py-1 text-[10px] font-mono text-red-400 hover:text-white bg-red-950/40 hover:bg-red-900/60 border border-red-800/50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
-                          title="Upload or change chapter photo"
-                        >
-                          <Upload className="w-3 h-3" />
-                          <span>{hasPhoto ? 'Photo' : 'Add Photo'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteMilestone(milestone.id);
-                          }}
-                          className="p-1 text-zinc-500 hover:text-red-400 rounded hover:bg-zinc-900 cursor-pointer"
-                          title="Delete chapter"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Role / Chapter Title */}
-                  <div className="space-y-1.5">
-                    <h4 className="text-xl sm:text-2xl font-display font-bold text-white leading-snug tracking-tight print:text-zinc-950">
-                      <EditableText
-                        value={milestone.role}
-                        onChange={(v) => onUpdateMilestone(milestone.id, { role: v })}
-                        isOwner={isOwner}
-                        label="Chapter Title / Role"
-                        as="span"
-                      />
-                    </h4>
-
-                    {(isOwner || milestone.location || milestone.studio) && (
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono">
-                        {(isOwner || milestone.location) && (
-                          <span className="inline-flex items-center gap-1.5 text-zinc-300/90 print:text-zinc-700 min-w-0">
-                            <MapPin className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                            <EditableText
-                              value={milestone.location || ''}
-                              onChange={(v) => onUpdateMilestone(milestone.id, { location: v })}
-                              isOwner={isOwner}
-                              label="Location"
-                              placeholder="Add location"
-                            />
-                          </span>
-                        )}
-                        {(isOwner || milestone.studio) && (
-                          <span className="inline-flex items-center gap-1.5 text-zinc-400 print:text-zinc-600 min-w-0">
-                            <Building2 className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                            <EditableText
-                              value={milestone.studio}
-                              onChange={(v) => onUpdateMilestone(milestone.id, { studio: v })}
-                              isOwner={isOwner}
-                              label="Studio & Project"
-                              placeholder="Add studio"
-                            />
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Chapter Narrative */}
-                  {(isOwner || milestone.description) && (
-                    <p className="text-xs sm:text-sm text-zinc-300/90 font-light leading-relaxed print:text-zinc-800">
-                      <EditableText
-                        value={milestone.description}
-                        onChange={(v) => onUpdateMilestone(milestone.id, { description: v })}
-                        isOwner={isOwner}
-                        label="Chapter Narrative"
-                        multiline={true}
-                        as="span"
-                      />
-                    </p>
-                  )}
-
-                  {/* Collapsible Key Achievements & Metrics Drawer */}
-                  {(milestone.achievements.length > 0 || isOwner) && (
-                    <div className="pt-1">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleAchievements(milestone.id);
-                        }}
-                        className="text-[11px] font-mono text-zinc-400 hover:text-red-400 inline-flex items-center gap-1.5 transition-colors cursor-pointer print:hidden"
-                      >
-                        <span className="uppercase tracking-wider">
-                          {siteContent?.aboutTimelineAchievementsLabel ||
-                            'Key Achievements & Metrics'}{' '}
-                          ({milestone.achievements.length})
+                        <Upload className="w-5 h-5" />
+                        <span className="text-xs font-mono">
+                          + Upload {yearLabel} Photos
                         </span>
-                        {isAchievementsOpen ? (
-                          <ChevronUp className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        )}
                       </button>
+                    ) : null}
 
-                      <div
-                        className={`mt-2.5 space-y-2 pl-3 border-l border-red-500/35 ${
-                          isAchievementsOpen ? 'block' : 'hidden print:block'
-                        }`}
-                      >
-                        {isOwner && (
-                          <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mb-1">
-                            <EditableText
-                              value={
-                                siteContent?.aboutTimelineAchievementsLabel ??
-                                'Key Achievements & Metrics'
-                              }
-                              onChange={(v) =>
-                                onUpdateSiteContent?.('aboutTimelineAchievementsLabel', v)
-                              }
-                              isOwner={isOwner}
-                              label="Achievements Section Label"
-                            />
-                          </div>
-                        )}
-                        <ul className="space-y-1.5">
-                          {milestone.achievements.map((ach, aIdx) => (
-                            <li
-                              key={aIdx}
-                              className="flex items-start gap-2 text-xs text-zinc-300/90 font-light leading-relaxed print:text-zinc-800"
-                            >
-                              <span className="w-1 h-1 rounded-full bg-red-500 mt-2 shrink-0" />
-                              <div className="flex-1">
-                                <EditableText
-                                  value={ach}
-                                  onChange={(v) =>
-                                    handleUpdateAchievement(
-                                      milestone.id,
-                                      aIdx,
-                                      v,
-                                      milestone.achievements
-                                    )
-                                  }
-                                  isOwner={isOwner}
-                                  label={`Achievement ${aIdx + 1}`}
-                                  multiline={true}
-                                  as="span"
-                                />
-                              </div>
-                              {isOwner && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteAchievement(
-                                      milestone.id,
-                                      aIdx,
-                                      milestone.achievements
-                                    );
-                                  }}
-                                  className="text-zinc-600 hover:text-red-400 p-0.5 cursor-pointer print:hidden"
-                                  title="Delete achievement"
-                                >
-                                  <X className="w-3 h-3" />
-                                </button>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
+                    {/* 4. Description, Key Achievements & Metrics, Tags (ALL BELOW the photos) */}
+                    {(isOwner || milestone.description) && (
+                      <p className="text-xs sm:text-sm text-zinc-300/90 font-light leading-relaxed print:text-zinc-800 pt-1">
+                        <EditableText
+                          value={milestone.description}
+                          onChange={(v) => onUpdateMilestone(milestone.id, { description: v })}
+                          isOwner={isOwner}
+                          label="Description"
+                          multiline={true}
+                          as="span"
+                        />
+                      </p>
+                    )}
 
-                        {isOwner && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAddAchievement(milestone.id, milestone.achievements);
-                            }}
-                            className="text-[11px] font-mono text-red-400 hover:underline flex items-center gap-1 pt-1 cursor-pointer print:hidden"
-                          >
-                            <Plus className="w-3 h-3" />
-                            <span>Add Achievement Bullet</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Minimalist Dot-Separated Tech Stack Footer (no dangling trailing dots) */}
-                  {(visibleTags.length > 0 || isOwner) && (
-                    isOwner ? (
-                      <div className="pt-4 border-t border-zinc-800/80 flex flex-wrap items-center gap-2 text-[11px] font-mono text-zinc-300/90 print:border-zinc-300 print:text-zinc-700">
-                        {visibleTags.map(({ tech, originalIdx }) => (
-                          <span
-                            key={`${milestone.id}-tag-${originalIdx}`}
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-900/80 border border-zinc-800/90 max-w-full min-w-0"
-                          >
-                            <EditableText
-                              value={tech}
-                              onChange={(v) => {
-                                const nextStack = milestone.techStack.map((item, idx) =>
-                                  idx === originalIdx ? v : item
-                                );
-                                onUpdateMilestone(milestone.id, { techStack: nextStack });
-                              }}
-                              isOwner={isOwner}
-                              label="Tech Tag"
-                              placeholder="Tag name"
-                              as="span"
-                            />
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteTechTag(milestone.id, originalIdx, milestone.techStack);
-                              }}
-                              className="text-zinc-500 hover:text-red-400 cursor-pointer shrink-0 print:hidden"
-                              title="Remove tag"
-                            >
-                              <X className="w-2.5 h-2.5" />
-                            </button>
+                    {/* Collapsible Key Achievements & Metrics Drawer */}
+                    {(milestone.achievements.length > 0 || isOwner) && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleAchievements(milestone.id);
+                          }}
+                          className="text-[11px] font-mono text-zinc-400 hover:text-red-400 inline-flex items-center gap-1.5 transition-colors cursor-pointer print:hidden"
+                        >
+                          <span className="uppercase tracking-wider">
+                            {siteContent?.aboutTimelineAchievementsLabel ||
+                              'Key Achievements & Metrics'}{' '}
+                            ({milestone.achievements.length})
                           </span>
-                        ))}
+                          {isAchievementsOpen ? (
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          )}
+                        </button>
 
-                        <span className="inline-flex items-center gap-1 print:hidden">
-                          <input
-                            type="text"
-                            value={newTagDrafts[milestone.id] || ''}
-                            onChange={(e) =>
-                              setNewTagDrafts((prev) => ({
-                                ...prev,
-                                [milestone.id]: e.target.value,
-                              }))
-                            }
-                            onClick={(e) => e.stopPropagation()}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                handleAddTechTag(milestone.id, milestone.techStack);
-                              }
-                            }}
-                            placeholder="+ Add tag"
-                            className="w-24 px-2 py-0.5 rounded bg-zinc-950/80 border border-zinc-800 text-[11px] font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-red-500"
-                          />
-                          {(newTagDrafts[milestone.id] || '').trim() && (
+                        <div
+                          className={`mt-2.5 space-y-2 pl-3 border-l border-red-500/35 ${
+                            isAchievementsOpen ? 'block' : 'hidden print:block'
+                          }`}
+                        >
+                          {isOwner && (
+                            <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mb-1">
+                              <EditableText
+                                value={
+                                  siteContent?.aboutTimelineAchievementsLabel ??
+                                  'Key Achievements & Metrics'
+                                }
+                                onChange={(v) =>
+                                  onUpdateSiteContent?.('aboutTimelineAchievementsLabel', v)
+                                }
+                                isOwner={isOwner}
+                                label="Achievements Section Label"
+                              />
+                            </div>
+                          )}
+                          <ul className="space-y-1.5">
+                            {milestone.achievements.map((ach, aIdx) => (
+                              <li
+                                key={aIdx}
+                                className="flex items-start gap-2 text-xs text-zinc-300/90 font-light leading-relaxed print:text-zinc-800"
+                              >
+                                <span className="w-1 h-1 rounded-full bg-red-500 mt-2 shrink-0" />
+                                <div className="flex-1">
+                                  <EditableText
+                                    value={ach}
+                                    onChange={(v) =>
+                                      handleUpdateAchievement(
+                                        milestone.id,
+                                        aIdx,
+                                        v,
+                                        milestone.achievements
+                                      )
+                                    }
+                                    isOwner={isOwner}
+                                    label={`Achievement ${aIdx + 1}`}
+                                    multiline={true}
+                                    as="span"
+                                  />
+                                </div>
+                                {isOwner && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteAchievement(
+                                        milestone.id,
+                                        aIdx,
+                                        milestone.achievements
+                                      );
+                                    }}
+                                    className="text-zinc-600 hover:text-red-400 p-0.5 cursor-pointer print:hidden"
+                                    title="Delete achievement"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+
+                          {isOwner && (
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleAddTechTag(milestone.id, milestone.techStack);
+                                handleAddAchievement(milestone.id, milestone.achievements);
                               }}
-                              className="px-2 py-0.5 bg-red-600 hover:bg-red-500 text-white rounded text-[10px] font-mono cursor-pointer whitespace-nowrap shrink-0"
+                              className="text-[11px] font-mono text-red-400 hover:underline flex items-center gap-1 pt-1 cursor-pointer print:hidden"
                             >
-                              Add
+                              <Plus className="w-3 h-3" />
+                              <span>Add Achievement Bullet</span>
                             </button>
                           )}
-                        </span>
+                        </div>
                       </div>
-                    ) : (
-                      <div className="pt-4 border-t border-zinc-800/80 overflow-hidden min-w-0 print:border-zinc-300">
-                        <div className="flex flex-wrap items-center -ml-5 gap-y-1.5 text-[11px] font-mono text-zinc-300/90 print:text-zinc-700">
+                    )}
+
+                    {/* Tech Stack Tags */}
+                    {(visibleTags.length > 0 || isOwner) &&
+                      (isOwner ? (
+                        <div className="pt-3 border-t border-zinc-800/80 flex flex-wrap items-center gap-2 text-[11px] font-mono text-zinc-300/90 print:border-zinc-300 print:text-zinc-700">
                           {visibleTags.map(({ tech, originalIdx }) => (
                             <span
                               key={`${milestone.id}-tag-${originalIdx}`}
-                              className="relative pl-5 inline-flex items-center max-w-full min-w-0 break-words before:content-['·'] before:absolute before:left-2.5 before:-translate-x-1/2 before:text-zinc-600 before:pointer-events-none"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-900/80 border border-zinc-800/90 max-w-full min-w-0"
                             >
-                              {tech.trim()}
+                              <EditableText
+                                value={tech}
+                                onChange={(v) => {
+                                  const nextStack = milestone.techStack.map((item, idx) =>
+                                    idx === originalIdx ? v : item
+                                  );
+                                  onUpdateMilestone(milestone.id, { techStack: nextStack });
+                                }}
+                                isOwner={isOwner}
+                                label="Tech Tag"
+                                placeholder="Tag name"
+                                as="span"
+                              />
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteTechTag(
+                                    milestone.id,
+                                    originalIdx,
+                                    milestone.techStack
+                                  );
+                                }}
+                                className="text-zinc-500 hover:text-red-400 cursor-pointer shrink-0 print:hidden"
+                                title="Remove tag"
+                              >
+                                <X className="w-2.5 h-2.5" />
+                              </button>
                             </span>
                           ))}
+
+                          <span className="inline-flex items-center gap-1 print:hidden">
+                            <input
+                              type="text"
+                              value={newTagDrafts[milestone.id] || ''}
+                              onChange={(e) =>
+                                setNewTagDrafts((prev) => ({
+                                  ...prev,
+                                  [milestone.id]: e.target.value,
+                                }))
+                              }
+                              onClick={(e) => e.stopPropagation()}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleAddTechTag(milestone.id, milestone.techStack);
+                                }
+                              }}
+                              placeholder="+ Add tag"
+                              className="w-24 px-2 py-0.5 rounded bg-zinc-950/80 border border-zinc-800 text-[11px] font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-red-500"
+                            />
+                            {(newTagDrafts[milestone.id] || '').trim() && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleAddTechTag(milestone.id, milestone.techStack);
+                                }}
+                                className="px-2 py-0.5 bg-red-600 hover:bg-red-500 text-white rounded text-[10px] font-mono cursor-pointer whitespace-nowrap shrink-0"
+                              >
+                                Add
+                              </button>
+                            )}
+                          </span>
                         </div>
-                      </div>
-                    )
-                  )}
+                      ) : (
+                        <div className="pt-3 border-t border-zinc-800/80 overflow-hidden min-w-0 print:border-zinc-300">
+                          <div className="flex flex-wrap items-center -ml-5 gap-y-1.5 text-[11px] font-mono text-zinc-300/90 print:text-zinc-700">
+                            {visibleTags.map(({ tech, originalIdx }) => (
+                              <span
+                                key={`${milestone.id}-tag-${originalIdx}`}
+                                className="relative pl-5 inline-flex items-center max-w-full min-w-0 break-words before:content-['·'] before:absolute before:left-2.5 before:-translate-x-1/2 before:text-zinc-600 before:pointer-events-none"
+                              >
+                                {tech.trim()}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
                 </div>
-              </div>
-            );
+              );
 
-            return (
-              <div
-                key={milestone.id}
-                id={`timeline-card-${milestone.id}`}
-                ref={(el) => {
-                  rowRefs.current[milestone.id] = el;
-                }}
-                onClick={() => setActiveMilestoneId(milestone.id)}
-                className="group/row relative scroll-mt-28 grid grid-cols-1 lg:grid-cols-[1fr_56px_1fr] gap-5 lg:gap-4 items-center print:grid-cols-1 print:break-inside-avoid"
-              >
-                {/* Mobile / Tablet Spine Node (dead-centered on rail at 12px / 16px) */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleJumpToMilestone(milestone.id);
-                  }}
-                  aria-label={`Jump to ${chapterLabel}: ${milestone.role}`}
-                  className={`lg:hidden absolute -left-[24px] sm:-left-[28px] -translate-x-1/2 top-6 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-[border-color,transform] duration-200 cursor-pointer z-20 print:hidden ${
-                    isActive
-                      ? 'bg-[#08080b] border-red-400 shadow-[0_0_14px_rgba(239,68,68,0.85)] scale-110'
-                      : 'bg-[#08080b] border-zinc-700 hover:border-red-400'
-                  }`}
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full transition-colors ${
-                      isActive ? 'bg-red-500' : 'bg-zinc-500'
-                    }`}
-                  />
-                </button>
-
-                {/* Desktop Column 1: Photo (even index) or Card (odd index); Mobile/Tablet: consistent Photo-then-Card order */}
+              return (
                 <div
-                  className={`min-w-0 ${
-                    photoOnLeft
-                      ? photoPanel
-                        ? 'order-1 lg:order-none'
-                        : 'hidden lg:block print:hidden'
-                      : 'order-2 lg:order-none'
-                  }`}
+                  key={milestone.id}
+                  id={`timeline-card-${milestone.id}`}
+                  ref={(el) => {
+                    rowRefs.current[milestone.id] = el;
+                  }}
+                  onClick={() => setActiveMilestoneId(milestone.id)}
+                  className="group/row relative scroll-mt-28 grid grid-cols-1 lg:grid-cols-[1fr_56px_1fr] gap-5 lg:gap-4 items-center print:grid-cols-1 print:break-inside-avoid"
                 >
-                  {photoOnLeft ? photoPanel : cardPanel}
-                </div>
-
-                {/* Desktop Center Spine Node */}
-                <div className="hidden lg:flex items-center justify-center relative z-20 print:hidden">
+                  {/* Mobile / Tablet Spine Node */}
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleJumpToMilestone(milestone.id);
                     }}
-                    aria-label={`Jump to ${chapterLabel}: ${milestone.role}`}
-                    className={`w-7 h-7 rounded-full border flex items-center justify-center transition-[border-color,transform] duration-200 cursor-pointer ${
+                    aria-label={`Jump to ${yearLabel}: ${milestone.role}`}
+                    className={`lg:hidden absolute -left-[24px] sm:-left-[28px] -translate-x-1/2 top-6 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-[border-color,transform] duration-200 cursor-pointer z-20 print:hidden ${
                       isActive
-                        ? 'bg-[#050505] border-red-500 shadow-[0_0_14px_rgba(220,38,38,0.82)] scale-110'
-                        : 'bg-[#050505] border-zinc-700 hover:border-red-500/80 hover:scale-105'
+                        ? 'bg-[#08080b] border-red-400 shadow-[0_0_14px_rgba(239,68,68,0.85)] scale-110'
+                        : 'bg-[#08080b] border-zinc-700 hover:border-red-400'
                     }`}
                   >
                     <span
-                      className={`w-2.5 h-2.5 rounded-full transition-colors duration-300 ${
-                        isActive
-                          ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.95)]'
-                          : 'bg-zinc-600 group-hover/row:bg-red-500'
+                      className={`w-2 h-2 rounded-full transition-colors ${
+                        isActive ? 'bg-red-500' : 'bg-zinc-500'
                       }`}
                     />
                   </button>
-                </div>
 
-                {/* Desktop Column 3: Card (even index) or Photo (odd index); Mobile/Tablet: consistent Photo-then-Card order */}
-                <div
-                  className={`min-w-0 ${
-                    photoOnLeft
-                      ? 'order-2 lg:order-none'
-                      : photoPanel
-                      ? 'order-1 lg:order-none'
-                      : 'hidden lg:block print:hidden'
-                  }`}
-                >
-                  {photoOnLeft ? cardPanel : photoPanel}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                  {/* Desktop Left Slot */}
+                  <div className="min-w-0">
+                    {cardOnLeft ? (
+                      cardPanel
+                    ) : (
+                      <div className="hidden lg:flex justify-end pr-4">
+                        <span
+                          className={`text-sm font-mono font-bold tracking-[0.16em] transition-colors ${
+                            isActive ? 'text-red-400' : 'text-zinc-500'
+                          }`}
+                        >
+                          {yearLabel}
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
-        {/* Dedicated Non-Overlapping Sticky Right Chapter Dot-Rail Column (xl+) */}
-        {milestones.length > 1 && (
-          <aside
-            aria-label="Chapter timeline navigation"
-            className="hidden xl:block min-w-0 print:hidden"
-          >
-            <nav className="sticky top-[40vh] flex flex-col items-end gap-5 py-2 pr-1">
-              {milestones.map((m, idx) => {
-                const isSelected = activeMilestoneId === m.id;
-                const label = formatChapterLabel(idx);
-                return (
-                  <button
-                    key={`rail-dot-${m.id}`}
-                    type="button"
-                    onClick={() => handleJumpToMilestone(m.id)}
-                    title={m.year ? `${label} · ${m.year}` : label}
-                    aria-label={`Jump to ${label}${m.year ? ` (${m.year})` : ''}`}
-                    className="group/dot flex items-center justify-end gap-3 py-0.5 cursor-pointer focus:outline-none max-w-full"
-                  >
-                    <span
-                      className={`flex flex-col items-end leading-tight transition-[opacity,transform] duration-200 select-none ${
-                        isSelected
-                          ? 'opacity-100 translate-x-0'
-                          : 'opacity-0 translate-x-1.5 group-hover/dot:opacity-100 group-hover/dot:translate-x-0'
+                  {/* Desktop Center Spine Node */}
+                  <div className="hidden lg:flex items-center justify-center relative z-20 print:hidden">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleJumpToMilestone(milestone.id);
+                      }}
+                      aria-label={`Jump to ${yearLabel}: ${milestone.role}`}
+                      className={`w-7 h-7 rounded-full border flex items-center justify-center transition-[border-color,transform] duration-200 cursor-pointer ${
+                        isActive
+                          ? 'bg-[#050505] border-red-500 shadow-[0_0_14px_rgba(220,38,38,0.82)] scale-110'
+                          : 'bg-[#050505] border-zinc-700 hover:border-red-500/80 hover:scale-105'
                       }`}
                     >
                       <span
-                        className={`text-[11px] font-display font-extrabold tracking-[0.18em] uppercase whitespace-nowrap ${
-                          isSelected ? 'text-white' : 'text-zinc-300/90'
+                        className={`w-2.5 h-2.5 rounded-full transition-colors duration-300 ${
+                          isActive
+                            ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.95)]'
+                            : 'bg-zinc-600 group-hover/row:bg-red-500'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Desktop Right Slot */}
+                  <div className="min-w-0">
+                    {!cardOnLeft ? (
+                      cardPanel
+                    ) : (
+                      <div className="hidden lg:flex justify-start pl-4">
+                        <span
+                          className={`text-sm font-mono font-bold tracking-[0.16em] transition-colors ${
+                            isActive ? 'text-red-400' : 'text-zinc-500'
+                          }`}
+                        >
+                          {yearLabel}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Dedicated Sticky Right Year Rail (xl+) */}
+          {milestones.length > 1 && (
+            <aside
+              aria-label="Timeline year navigation"
+              className="hidden xl:block min-w-0 print:hidden"
+            >
+              <nav className="sticky top-[40vh] flex flex-col items-end gap-5 py-2 pr-1">
+                {milestones.map((m) => {
+                  const isSelected = activeMilestoneId === m.id;
+                  const compactYear = getCompactYear(m);
+                  const fullYear = getYearLabel(m);
+                  return (
+                    <button
+                      key={`rail-dot-${m.id}`}
+                      type="button"
+                      onClick={() => handleJumpToMilestone(m.id)}
+                      title={fullYear}
+                      aria-label={`Jump to ${fullYear}`}
+                      className="group/dot flex items-center justify-end gap-3 py-0.5 cursor-pointer focus:outline-none max-w-full"
+                    >
+                      <span
+                        className={`flex flex-col items-end leading-tight transition-[opacity,transform] duration-200 select-none ${
+                          isSelected
+                            ? 'opacity-100 translate-x-0'
+                            : 'opacity-55 translate-x-0 group-hover/dot:opacity-100'
                         }`}
                       >
-                        {label}
-                      </span>
-                      {m.year && (
-                        <span className="text-[10px] font-mono font-normal tracking-wider text-zinc-400 whitespace-nowrap mt-0.5 hidden group-hover/dot:block">
-                          {m.year}
+                        <span
+                          className={`text-xs font-mono font-bold tracking-[0.12em] whitespace-nowrap ${
+                            isSelected ? 'text-white' : 'text-zinc-400 group-hover/dot:text-zinc-200'
+                          }`}
+                        >
+                          {compactYear}
                         </span>
-                      )}
-                    </span>
+                      </span>
 
-                    <span
-                      className={`shrink-0 rounded-full transition-[background-color,transform] duration-200 ${
-                        isSelected
-                          ? 'w-3.5 h-3.5 shadow-[0_0_12px_2px_rgba(220,38,38,0.72)] ring-1 ring-red-400/50 scale-110'
-                          : 'w-2.5 h-2.5 bg-zinc-600/80 group-hover/dot:bg-red-500/80 group-hover/dot:scale-125'
-                      }`}
-                      style={
-                        isSelected
-                          ? {
-                              background:
-                                'radial-gradient(circle at 35% 30%, #ef4444 0%, #dc2626 58%, #991b1b 100%)',
-                            }
-                          : undefined
-                      }
-                    />
-                  </button>
-                );
-              })}
-            </nav>
-          </aside>
-        )}
+                      <span
+                        className={`shrink-0 rounded-full transition-[background-color,transform] duration-200 ${
+                          isSelected
+                            ? 'w-3.5 h-3.5 shadow-[0_0_12px_2px_rgba(220,38,38,0.72)] ring-1 ring-red-400/50 scale-110'
+                            : 'w-2.5 h-2.5 bg-zinc-600/80 group-hover/dot:bg-red-500/80 group-hover/dot:scale-125'
+                        }`}
+                        style={
+                          isSelected
+                            ? {
+                                background:
+                                  'radial-gradient(circle at 35% 30%, #ef4444 0%, #dc2626 58%, #991b1b 100%)',
+                              }
+                            : undefined
+                        }
+                      />
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
+          )}
         </div>
       )}
     </div>
