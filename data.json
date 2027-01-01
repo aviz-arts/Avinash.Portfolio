@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813711386,
+  "updatedAt": 1798813742004,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -144,7 +144,7 @@
     "heroLabCtaText": "Launch 3D Lighting Lab",
     "heroCaseStudiesCtaText": "Explore",
     "stat1Value": "4 Titles",
-    "stat1Label": "Shipped Commercial Releases",
+    "stat1Label": "Game Design & Lighting Focus",
     "stat2Value": "4+ Years",
     "stat2Label": "Game Design & Mechanics Focus",
     "stat3Value": "7+ Years",
@@ -223,7 +223,7 @@
     "resumeShowSkills": false,
     "resumeShowEducation": false,
     "resumeBenchmark1Value": "4 Titles",
-    "resumeBenchmark1Label": "Shipped Releases (PC/Console)",
+    "resumeBenchmark1Label": "Game Design & Lighting Focus",
     "resumeBenchmark2Value": "4+ Years",
     "resumeBenchmark2Label": "Game Design & Mechanics Focus",
     "resumeBenchmark3Value": "7+ Years",
@@ -307,7 +307,7 @@
       {
         "id": "bench-2",
         "value": "100% Core",
-        "label": "Game Design & Mechanics Focus",
+        "label": "Game Design & Lighting Focus",
         "highlight": true
       },
       {
@@ -320,7 +320,7 @@
       {
         "id": "about-stat-2",
         "value": "100% Core",
-        "label": "Game Design & Mechanics Focus",
+        "label": "Game Design & Lighting Focus",
         "detail": "Strict < 16.6ms console target",
         "highlight": true
       },
