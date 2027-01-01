@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798819859075,
+  "updatedAt": 1798819901515,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -391,7 +391,7 @@
       "description": "Specialized in 3D arena spatial topology, cover height metrics, and multiplayer competitive balance.",
       "achievements": [
         "Designed and implemented real-time asset and environment lighting setups across Unreal Engine, Unity, and Roblox to establish scene mood, player readability, and visual composition.",
-        ""
+        "Created and refined game environments through set dressing and lighting to strengthen the overall artistic vision and player experience."
       ],
       "techStack": [
         "Unreal Engine 5",
