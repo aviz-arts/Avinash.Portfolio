@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798818181660,
+  "updatedAt": 1798818184990,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -375,7 +375,8 @@
       "techStack": [
         "Unreal Engine 5",
         "DaVinci Resolve",
-        "Lighting"
+        "Lighting",
+        "Cinematics"
       ],
       "photoUrl": "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80",
       "photoCaption": "Tactical arena greybox blockout with 45° sightline wedge calculations",
