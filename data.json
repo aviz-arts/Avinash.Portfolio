@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798828354862,
+  "updatedAt": 1798828358816,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -319,7 +319,8 @@
       "Diversion",
       "GitHub",
       "Figma",
-      "Miro"
+      "Miro",
+      "Krita"
     ],
     "resumeBenchmarks": [
       {
