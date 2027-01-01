@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798816174418,
+  "updatedAt": 1798816191105,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -345,7 +345,7 @@
       "year": "2026",
       "role": "Content Designer",
       "studio": "Vertex Interactive · AAA Sci-Fi Action Title",
-      "location": "Remote / Global Team",
+      "location": "Puducherry, India",
       "description": "Leading the core gameplay experience, player mechanics, and cinematic lighting vision for an unannounced Unreal Engine 5 title.",
       "achievements": [
         "Architected responsive 5-verb parkour traversal system (Sprint, Slide, Wall-Run, Vault, Grapple) with variable coyote-time buffering, reducing missed-jump frustration by 88%.",
