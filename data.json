@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798817506605,
+  "updatedAt": 1798818118984,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -354,7 +354,7 @@
       ],
       "techStack": [
         "Unreal Engine 5.4",
-        "Gameplay Systems",
+        "Early Game Designs",
         "Combat Pacing",
         "Lumen GI",
         "Blueprints",
