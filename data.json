@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798819559554,
+  "updatedAt": 1798819561937,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -372,7 +372,7 @@
       "description": "Leading the core gameplay experience, player mechanics, and cinematic lighting vision for an unannounced Unreal Engine 5 title.",
       "achievements": [
         "Contributed to the initial stages of game development, assisting with concept development, brainstorming, and early game-design discussions.",
-        "Engineered combat pacing curves and boss encounter state machines balancing stamina economy and risk/reward parry timings.",
+        "Represented the company at gaming industry events, exhibitions, and networking opportunities.",
         "Designed diegetic lighting wayfinding architecture where contrast and warmth subconsciously guide player orientation, eliminating HUD clutter while guarding 60 FPS console frametimes."
       ],
       "techStack": [
