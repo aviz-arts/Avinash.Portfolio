@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798816781776,
+  "updatedAt": 1798816795677,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -361,7 +361,8 @@
         "Perforce"
       ],
       "photoUrl": "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1200&q=80",
-      "photoCaption": "Level geometry blockout & player traversal sightlines validation pass"
+      "photoCaption": "Level geometry blockout & player traversal sightlines validation pass",
+      "studioUrl": "https://www.lycusstudios.in/"
     },
     {
       "id": "milestone-2",
