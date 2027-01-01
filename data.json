@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798828289260,
+  "updatedAt": 1798828305995,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -315,7 +315,7 @@
     "softwareItems": [
       "Unreal Engine",
       "Unreal Engine 5",
-      "Diversion",
+      "DaVinci Resolve",
       "Perforce",
       "GitHub"
     ],
