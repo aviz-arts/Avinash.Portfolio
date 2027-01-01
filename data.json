@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798819547390,
+  "updatedAt": 1798819553516,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -391,7 +391,7 @@
       "location": "Puducherry, India",
       "description": "Specialized in 3D arena spatial topology, cover height metrics, and multiplayer competitive balance.",
       "achievements": [
-        "Contributed to the initial stages of game development, assisting with concept development, brainstorming, and early game-design discussions.",
+        "",
         "Represented the company at gaming industry events, exhibitions, and networking opportunities."
       ],
       "techStack": [
