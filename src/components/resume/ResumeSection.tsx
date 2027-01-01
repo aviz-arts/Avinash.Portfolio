@@ -646,7 +646,7 @@ export const ResumeSection: React.FC<ResumeSectionProps> = ({
 
                   <div
                     className={`text-2xl font-display font-extrabold ${
-                      item.highlight || idx === 1
+                      idx % 2 === 0
                         ? 'text-red-500 print:text-red-700'
                         : 'text-white print:text-zinc-950'
                     }`}

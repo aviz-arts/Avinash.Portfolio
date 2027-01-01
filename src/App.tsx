@@ -13,6 +13,7 @@ import { CinematicVideoPlayer } from './components/portfolio/CinematicVideoPlaye
 import { LightingComparisonSlider } from './components/portfolio/LightingComparisonSlider';
 import { AboutSection } from './components/about/AboutSection';
 import { ContactSection } from './components/contact/ContactSection';
+import { SocialShowcase } from './components/contact/SocialShowcase';
 import { ResumeSection } from './components/resume/ResumeSection';
 import { ContactModal } from './components/contact/ContactModal';
 import { OwnerBar } from './components/owner/OwnerBar';
@@ -2148,9 +2149,9 @@ export default function App() {
 </main>
 
       {/* 8. Quiet Footer */}
-      <footer className="relative z-10 print:hidden py-12 border-t border-zinc-800/80 bg-[#000000]/95 text-zinc-500 text-xs font-mono">
-        <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
+      <footer className="relative z-10 print:hidden py-10 border-t border-zinc-800/80 bg-[#000000]/95 text-zinc-500 text-xs font-mono">
+        <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 grid grid-cols-1 md:grid-cols-3 items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-1">
             {(ownerCanEdit || siteContent.footerName) && (
               <span className="text-zinc-300 font-semibold font-display whitespace-nowrap">
                 <EditableText
@@ -2165,7 +2166,7 @@ export default function App() {
               <span aria-hidden="true" className="shrink-0">—</span>
             )}
             {(ownerCanEdit || siteContent.footerRole) && (
-              <span className="min-w-0 text-center sm:text-left">
+              <span className="min-w-0 text-center md:text-left">
                 <EditableText
                   value={siteContent.footerRole}
                   onChange={(v) => handleUpdateSiteLine('footerRole', v)}
@@ -2176,44 +2177,56 @@ export default function App() {
             )}
           </div>
 
-          {/* Owner badge (Only visible when logged in) */}
-          {isOwner && (
-            <button
-              onClick={() => setIsSiteContentEditorOpen(true)}
-              className="hover:text-red-400 transition-colors flex items-center gap-1.5 text-red-400 font-mono text-[11px] px-2 py-0.5 rounded bg-red-950/40 border border-red-900/60 cursor-pointer"
-              title="Owner Mode Active: Click to edit all text lines"
-            >
-              <Lock className="w-3 h-3 text-red-500" />
-              <span>Owner Mode Active</span>
-            </button>
-          )}
-
-          {/* Copyright with discrete double-click / triple-tap owner portal trigger (completely hidden from visitors) */}
-          <div
-            onDoubleClick={() => {
-              if (!isOwner) setIsOwnerLoginOpen(true);
-            }}
-            onClick={(e) => {
-              if (e.detail === 3 && !isOwner) {
-                setIsOwnerLoginOpen(true);
-              }
-            }}
-            title={
-              isOwner
-                ? undefined
-                : [profile.name || siteContent.footerName, profile.title || siteContent.footerRole]
-                    .filter(Boolean)
-                    .join(' · ') || undefined
-            }
-            className="cursor-default select-none"
-          >
-            © {new Date().getFullYear()} <EditableText
-              value={siteContent.footerCopyright}
-              onChange={(v) => handleUpdateSiteLine('footerCopyright', v)}
+          {/* Center Social Links visible across all tabs */}
+          <div className="flex items-center justify-center">
+            <SocialShowcase
+              siteContent={siteContent}
               isOwner={ownerCanEdit}
-              label="Footer Copyright"
-              as="span"
+              onUpdateSiteContent={handleUpdateSiteLine}
+              compact
             />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-3">
+            {/* Owner badge (Only visible when logged in) */}
+            {isOwner && (
+              <button
+                onClick={() => setIsSiteContentEditorOpen(true)}
+                className="hover:text-red-400 transition-colors flex items-center gap-1.5 text-red-400 font-mono text-[11px] px-2 py-0.5 rounded bg-red-950/40 border border-red-900/60 cursor-pointer whitespace-nowrap"
+                title="Owner Mode Active: Click to edit all text lines"
+              >
+                <Lock className="w-3 h-3 text-red-500" />
+                <span>Owner Mode Active</span>
+              </button>
+            )}
+
+            {/* Copyright with discrete double-click / triple-tap owner portal trigger (completely hidden from visitors) */}
+            <div
+              onDoubleClick={() => {
+                if (!isOwner) setIsOwnerLoginOpen(true);
+              }}
+              onClick={(e) => {
+                if (e.detail === 3 && !isOwner) {
+                  setIsOwnerLoginOpen(true);
+                }
+              }}
+              title={
+                isOwner
+                  ? undefined
+                  : [profile.name || siteContent.footerName, profile.title || siteContent.footerRole]
+                      .filter(Boolean)
+                      .join(' · ') || undefined
+              }
+              className="cursor-default select-none text-center md:text-right"
+            >
+              © {new Date().getFullYear()} <EditableText
+                value={siteContent.footerCopyright}
+                onChange={(v) => handleUpdateSiteLine('footerCopyright', v)}
+                isOwner={ownerCanEdit}
+                label="Footer Copyright"
+                as="span"
+              />
+            </div>
           </div>
         </div>
       </footer>

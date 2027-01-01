@@ -577,19 +577,15 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
       )}
 
       {tools.length > 0 && (
-        <div
-          className={`${getBalancedContainerClass(tools.length, variant).replace(
-            'auto-rows-fr',
-            'items-start'
-          )}`}
-        >
+        <div className={getBalancedContainerClass(tools.length, variant)}>
           {tools.map((group, idx) => (
             <div
               key={`${group.category}-${idx}`}
-              className={`${getBalancedItemSpanClass(idx, tools.length, variant).replace(
-                /\bh-full\b/g,
-                ''
-              )} group relative p-5 bg-zinc-900/40 border border-zinc-800/80 rounded-2xl space-y-3 flex flex-col min-w-0`}
+              className={`${getBalancedItemSpanClass(
+                idx,
+                tools.length,
+                variant
+              )} group relative p-5 bg-zinc-900/45 border border-zinc-800/80 hover:border-zinc-700/90 transition-colors rounded-2xl flex flex-col gap-3 min-w-0`}
             >
               {isOwner && (
                 <button
@@ -602,25 +598,27 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 </button>
               )}
 
-              <div className="text-xs font-mono font-semibold text-zinc-200 pb-2 border-b border-zinc-800 flex items-start gap-2 pr-6 min-w-0">
-                <div className="w-2 h-2 rounded-full bg-red-500 shrink-0 mt-1" />
-                <EditableText
-                  value={group.category}
-                  onChange={(val) => handleRenameToolGroup(idx, val)}
-                  isOwner={isOwner}
-                  label="Tool Category"
-                  as="span"
-                />
+              <div className="min-h-[2.75rem] pb-2.5 border-b border-zinc-800/90 flex items-center gap-2 pr-7 min-w-0">
+                <div className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+                <div className="text-xs sm:text-[13px] font-mono font-semibold text-zinc-100 leading-snug min-w-0">
+                  <EditableText
+                    value={group.category}
+                    onChange={(val) => handleRenameToolGroup(idx, val)}
+                    isOwner={isOwner}
+                    label="Tool Category"
+                    as="span"
+                  />
+                </div>
               </div>
 
-              <ul className="space-y-1.5">
+              <ul className="space-y-2 flex-1">
                 {group.items.map((item, i) => (
                   <li
                     key={i}
-                    className="text-xs text-zinc-400 flex items-start justify-between gap-2 leading-relaxed"
+                    className="group/item text-xs text-zinc-300/90 flex items-start justify-between gap-2 leading-relaxed rounded-md px-1 -mx-1 py-0.5 hover:bg-zinc-800/35 transition-colors"
                   >
-                    <div className="flex items-start gap-2 flex-1">
-                      <span className="text-zinc-600 mt-0.5">·</span>
+                    <div className="flex items-start gap-2 flex-1 min-w-0">
+                      <span className="text-red-500/70 mt-0.5 shrink-0">·</span>
                       <EditableText
                         value={item}
                         onChange={(val) => handleUpdateSkillItem(idx, i, val)}
@@ -633,7 +631,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDeleteSkillItem(idx, i)}
-                        className="text-zinc-600 hover:text-red-400 p-0.5 shrink-0 cursor-pointer"
+                        className="text-zinc-500 hover:text-red-400 p-0.5 shrink-0 opacity-40 group-hover/item:opacity-100 transition-opacity cursor-pointer"
                         title="Remove skill"
                       >
                         <X className="w-3 h-3" />
@@ -644,7 +642,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               </ul>
 
               {isOwner && (
-                <div className="pt-2 border-t border-zinc-800/60 flex items-center gap-1.5">
+                <div className="mt-auto pt-3 border-t border-zinc-800/60 flex items-center gap-1.5">
                   <input
                     type="text"
                     value={newSkillDrafts[idx] || ''}
@@ -661,13 +659,13 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                       }
                     }}
                     placeholder="+ Add skill..."
-                    className="flex-1 px-2 py-1 bg-zinc-950/70 border border-zinc-800 rounded text-[11px] font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-red-500"
+                    className="flex-1 px-2.5 py-1.5 bg-zinc-950/75 border border-zinc-800 rounded-lg text-[11px] font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-red-500"
                   />
                   {(newSkillDrafts[idx] || '').trim() && (
                     <button
                       type="button"
                       onClick={() => handleAddSkillItem(idx)}
-                      className="px-2 py-1 bg-red-600 hover:bg-red-500 text-white rounded text-[10px] font-mono cursor-pointer"
+                      className="px-2.5 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-lg text-[10px] font-mono cursor-pointer shrink-0"
                     >
                       Add
                     </button>
@@ -803,7 +801,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
 
                     <div
                       className={`text-2xl sm:text-3xl font-display font-bold tabular-nums ${
-                        st.highlight || idx === 1 ? 'text-red-500' : 'text-white'
+                        idx % 2 === 0 ? 'text-red-500' : 'text-white'
                       }`}
                     >
                       <EditableText

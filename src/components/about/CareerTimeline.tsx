@@ -153,15 +153,13 @@ const parseCompanyAndTitle = (
 const getYearLabel = (milestone: ResumeMilestone): string =>
   milestone.year?.trim() || 'Year';
 
-const getCompactYear = (milestone: ResumeMilestone): string => {
+const getMilestoneYears = (milestone: ResumeMilestone): string[] => {
   const raw = milestone.year?.trim() || '';
   const years = raw.match(/\b(19|20)\d{2}\b/g);
-  if (years && years.length >= 2) {
-    return years[0] === years[years.length - 1]
-      ? years[0]
-      : `${years[0]} - ${years[years.length - 1]}`;
+  if (years && years.length > 0) {
+    return Array.from(new Set(years));
   }
-  return years?.[0] || raw || 'Year';
+  return [raw || 'Year'];
 };
 
 const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
@@ -215,20 +213,31 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
       { compactYear: string; fullYear: string; targetId: string; milestoneIds: string[] }
     >();
     for (const m of milestones) {
-      const compactYear = getCompactYear(m);
-      const existing = seen.get(compactYear);
-      if (existing) {
-        existing.milestoneIds.push(m.id);
-      } else {
-        seen.set(compactYear, {
-          compactYear,
-          fullYear: getYearLabel(m),
-          targetId: m.id,
-          milestoneIds: [m.id],
-        });
+      const years = getMilestoneYears(m);
+      for (const year of years) {
+        const existing = seen.get(year);
+        if (existing) {
+          if (!existing.milestoneIds.includes(m.id)) {
+            existing.milestoneIds.push(m.id);
+          }
+        } else {
+          seen.set(year, {
+            compactYear: year,
+            fullYear: getYearLabel(m),
+            targetId: m.id,
+            milestoneIds: [m.id],
+          });
+        }
       }
     }
-    return Array.from(seen.values());
+    return Array.from(seen.values()).sort((a, b) => {
+      const numA = Number(a.compactYear);
+      const numB = Number(b.compactYear);
+      const aIsYear = /^\d{4}$/.test(a.compactYear);
+      const bIsYear = /^\d{4}$/.test(b.compactYear);
+      if (aIsYear && bIsYear) return numB - numA;
+      return 0;
+    });
   }, [milestones]);
 
   activeIdRef.current = activeMilestoneId;
@@ -1251,7 +1260,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
         <div
           className={`relative z-10 ${
             yearNavItems.length > 1
-              ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_156px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_172px] 2xl:gap-10'
+              ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_116px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_132px] 2xl:gap-10'
               : ''
           } print:block`}
         >
@@ -1420,8 +1429,14 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                       {(isOwner || company) && (
                         <div className="space-y-1.5">
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono">
-                            <span className="inline-flex items-center gap-1.5 text-zinc-200 min-w-0">
-                              <Building2 className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                            <span
+                              className={`inline-flex items-center gap-1.5 min-w-0 px-2.5 py-1 rounded-lg bg-gradient-to-r from-red-700/90 via-red-950/90 to-black border border-red-500/35 text-white font-semibold shadow-[0_2px_12px_-4px_rgba(220,38,38,0.5)] transition-colors ${
+                                companyHref
+                                  ? 'hover:from-red-600 hover:via-red-900 hover:border-red-400/65'
+                                  : ''
+                              }`}
+                            >
+                              <Building2 className="w-3.5 h-3.5 text-red-200 shrink-0" />
                               {isOwner ? (
                                 <>
                                   <EditableText
@@ -1435,6 +1450,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                                     isOwner={isOwner}
                                     label="Company Name"
                                     placeholder="Add company name"
+                                    className="text-white"
                                   />
                                   {companyHref && (
                                     <a
@@ -1444,9 +1460,9 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                                       onClick={(e) => e.stopPropagation()}
                                       title={`Open ${company || 'company website'}`}
                                       aria-label={`Open ${company || 'company website'}`}
-                                      className="inline-flex items-center justify-center p-1 rounded text-red-400 hover:text-white hover:bg-red-600/20 transition-colors shrink-0"
+                                      className="inline-flex items-center justify-center p-0.5 rounded text-red-200 hover:text-white transition-colors shrink-0"
                                     >
-                                      <ExternalLink className="w-3.5 h-3.5" />
+                                      <ExternalLink className="w-3 h-3" />
                                     </a>
                                   )}
                                 </>
@@ -1456,13 +1472,13 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="text-zinc-200 hover:text-red-400 inline-flex items-center gap-1 underline underline-offset-4 decoration-zinc-700 hover:decoration-red-500 transition-colors"
+                                  className="text-white hover:text-red-100 inline-flex items-center gap-1.5 transition-colors"
                                 >
                                   <span>{company}</span>
-                                  <ExternalLink className="w-3 h-3 shrink-0" />
+                                  <ExternalLink className="w-3 h-3 text-red-200 shrink-0" />
                                 </a>
                               ) : (
-                                <span>{company}</span>
+                                <span className="text-white">{company}</span>
                               )}
                             </span>
 

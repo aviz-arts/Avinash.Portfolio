@@ -18,6 +18,7 @@ interface SocialShowcaseProps {
   isOwner?: boolean;
   onUpdateSiteContent?: (key: keyof SiteContent, value: any) => void;
   onRemoveSection?: () => void;
+  compact?: boolean;
 }
 
 interface SocialItem {
@@ -34,6 +35,7 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
   isOwner = false,
   onUpdateSiteContent,
   onRemoveSection,
+  compact = false,
 }) => {
   const [activeEditingId, setActiveEditingId] = useState<string | null>(null);
   const [draftUrl, setDraftUrl] = useState('');
@@ -143,33 +145,46 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
     return null;
   }
 
+  const iconBoxSize = compact ? 'w-9 h-9 rounded-xl' : 'w-12 h-12 rounded-2xl';
+  const iconSvgSize = compact ? 'w-4 h-4' : 'w-5 h-5';
+
   return (
-    <div className="flex flex-col items-center justify-center space-y-4 my-2">
+    <div
+      className={`flex flex-col items-center justify-center ${
+        compact ? 'space-y-0 my-0' : 'space-y-4 my-2'
+      }`}
+    >
       {/* Subtle label with Owner Section Remove */}
-      <div className="flex items-center gap-3">
-        <div className="text-[11px] font-mono tracking-widest text-zinc-500 uppercase font-semibold">
-          <EditableText
-            value={siteContent.contactSocialKicker || 'CONNECT ON SOCIAL'}
-            onChange={(v) => onUpdateSiteContent?.('contactSocialKicker', v)}
-            isOwner={isOwner}
-            label="Social Showcase Kicker"
-            as="span"
-          />
+      {!compact && (
+        <div className="flex items-center gap-3">
+          <div className="text-[11px] font-mono tracking-widest text-zinc-500 uppercase font-semibold">
+            <EditableText
+              value={siteContent.contactSocialKicker || 'CONNECT ON SOCIAL'}
+              onChange={(v) => onUpdateSiteContent?.('contactSocialKicker', v)}
+              isOwner={isOwner}
+              label="Social Showcase Kicker"
+              as="span"
+            />
+          </div>
+          {isOwner && onRemoveSection && (
+            <button
+              type="button"
+              onClick={onRemoveSection}
+              className="text-[10px] font-mono text-zinc-500 hover:text-red-400 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 cursor-pointer"
+              title="Remove Social Links section"
+            >
+              Remove Section
+            </button>
+          )}
         </div>
-        {isOwner && onRemoveSection && (
-          <button
-            type="button"
-            onClick={onRemoveSection}
-            className="text-[10px] font-mono text-zinc-500 hover:text-red-400 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 cursor-pointer"
-            title="Remove Social Links section"
-          >
-            Remove Section
-          </button>
-        )}
-      </div>
+      )}
 
       {/* Clean Logos Row with On-Point Edit & Individual Remove */}
-      <div className="flex flex-wrap items-center justify-center gap-3 relative">
+      <div
+        className={`flex flex-wrap items-center justify-center ${
+          compact ? 'gap-2.5' : 'gap-3'
+        } relative`}
+      >
         {visibleSocials.map((item) => {
           const isEditing = activeEditingId === item.id;
 
@@ -180,17 +195,21 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
                 <button
                   type="button"
                   onClick={(e) => handleOpenEdit(item, e)}
-                  className={`relative w-12 h-12 rounded-2xl bg-zinc-950 border flex items-center justify-center text-zinc-400 hover:text-white transition-all duration-200 cursor-pointer shadow-md ${
+                  className={`relative ${iconBoxSize} bg-zinc-950 border flex items-center justify-center text-zinc-400 hover:text-white transition-all duration-200 cursor-pointer shadow-md ${
                     isEditing
                       ? 'border-red-500 ring-2 ring-red-500/40 text-red-400 scale-105'
                       : 'border-zinc-800/90 hover:border-red-500/60 hover:bg-zinc-900'
                   }`}
                   title={`Edit ${item.name} link`}
                 >
-                  {item.renderIcon('w-5 h-5 transition-transform group-hover:scale-110')}
+                  {item.renderIcon(`${iconSvgSize} transition-transform group-hover:scale-110`)}
 
                   {/* On-point edit badge */}
-                  <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 rounded-full bg-red-600 border border-zinc-950 flex items-center justify-center text-white shadow-sm">
+                  <span
+                    className={`absolute -top-1.5 -right-1.5 ${
+                      compact ? 'w-4 h-4' : 'w-4.5 h-4.5'
+                    } rounded-full bg-red-600 border border-zinc-950 flex items-center justify-center text-white shadow-sm`}
+                  >
                     <Edit2 className="w-2.5 h-2.5" />
                   </span>
                 </button>
@@ -200,10 +219,10 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-12 h-12 rounded-2xl bg-zinc-950 border border-zinc-800/90 hover:border-red-500/60 hover:bg-zinc-900 flex items-center justify-center text-zinc-400 hover:text-red-400 transition-all duration-200 shadow-md group"
+                  className={`${iconBoxSize} bg-zinc-950 border border-zinc-800/90 hover:border-red-500/60 hover:bg-zinc-900 flex items-center justify-center text-zinc-400 hover:text-red-400 transition-all duration-200 shadow-md group`}
                   title={item.name}
                 >
-                  {item.renderIcon('w-5 h-5 transition-transform group-hover:scale-110')}
+                  {item.renderIcon(`${iconSvgSize} transition-transform group-hover:scale-110`)}
                 </a>
               )}
 
@@ -298,7 +317,7 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
       </div>
 
       {/* Owner quick restore for individually removed social icons */}
-      {isOwner && hiddenSocials.length > 0 && (
+      {!compact && isOwner && hiddenSocials.length > 0 && (
         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
           <span className="text-[10px] font-mono text-zinc-500">Add back:</span>
           {hiddenSocials.map((item) => (
@@ -315,7 +334,7 @@ export const SocialShowcase: React.FC<SocialShowcaseProps> = ({
       )}
 
       {/* Owner helper prompt */}
-      {isOwner && visibleSocials.length > 0 && (
+      {!compact && isOwner && visibleSocials.length > 0 && (
         <p className="text-[10px] font-mono text-zinc-500">
           Owner Mode: Click any logo above to edit its link or remove it
         </p>

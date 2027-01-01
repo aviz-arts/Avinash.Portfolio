@@ -874,6 +874,18 @@ export function resolveAboutStats(
 }
 
 export function resolveResumeBenchmarks(siteContent?: Partial<SiteContent>): StatCardItem[] {
+  if (
+    siteContent &&
+    Array.isArray(siteContent.aboutStats) &&
+    siteContent.aboutStats.length > 0 &&
+    (!Array.isArray(siteContent.resumeBenchmarks) ||
+      siteContent.resumeBenchmarks.length !== siteContent.aboutStats.length)
+  ) {
+    return siteContent.aboutStats.map((item, idx) => ({
+      ...item,
+      highlight: idx % 2 === 0,
+    }));
+  }
   if (siteContent && Array.isArray(siteContent.resumeBenchmarks)) {
     return siteContent.resumeBenchmarks;
   }
@@ -1292,30 +1304,47 @@ export function propagateSiteContentChange<K extends keyof SiteContent>(
     nextSite.philosophyCardText = strVal;
     nextProfile.philosophyText = strVal;
   } else if (key === 'aboutStats' && Array.isArray(updatedSite.aboutStats)) {
-    const prevArr = Array.isArray(prevContent.aboutStats) ? prevContent.aboutStats : [];
+    const normalized = updatedSite.aboutStats.map((item, idx) => ({
+      ...item,
+      highlight: idx % 2 === 0,
+    }));
+    nextSite.aboutStats = normalized;
+    const prevBench = Array.isArray(prevContent.resumeBenchmarks) ? prevContent.resumeBenchmarks : [];
+    const benchById = new Map(prevBench.map((b) => [b.id, b]));
+    nextSite.resumeBenchmarks = normalized.map((item, idx) => {
+      const existing = benchById.get(item.id);
+      return {
+        ...existing,
+        ...item,
+        highlight: idx % 2 === 0,
+      };
+    });
     for (const slot of STAT_SLOT_KEYS) {
-      const nextItem = updatedSite.aboutStats[slot.index];
-      const prevItem = prevArr[slot.index];
+      const nextItem = normalized[slot.index];
       if (!nextItem) continue;
-      if (!prevItem || nextItem.value !== prevItem.value) {
-        syncStatSlot(slot, nextItem.value, undefined, nextSite, nextProfile);
-      }
-      if (!prevItem || nextItem.label !== prevItem.label) {
-        syncStatSlot(slot, undefined, nextItem.label, nextSite, nextProfile);
-      }
+      syncStatSlot(slot, nextItem.value, nextItem.label, nextSite, nextProfile);
     }
   } else if (key === 'resumeBenchmarks' && Array.isArray(updatedSite.resumeBenchmarks)) {
-    const prevArr = Array.isArray(prevContent.resumeBenchmarks) ? prevContent.resumeBenchmarks : [];
+    const normalized = updatedSite.resumeBenchmarks.map((item, idx) => ({
+      ...item,
+      highlight: idx % 2 === 0,
+    }));
+    nextSite.resumeBenchmarks = normalized;
+    const prevAbout = Array.isArray(prevContent.aboutStats) ? prevContent.aboutStats : [];
+    const aboutById = new Map(prevAbout.map((a) => [a.id, a]));
+    nextSite.aboutStats = normalized.map((item, idx) => {
+      const existing = aboutById.get(item.id);
+      return {
+        ...existing,
+        ...item,
+        detail: item.detail ?? existing?.detail,
+        highlight: idx % 2 === 0,
+      };
+    });
     for (const slot of STAT_SLOT_KEYS) {
-      const nextItem = updatedSite.resumeBenchmarks[slot.index];
-      const prevItem = prevArr[slot.index];
+      const nextItem = normalized[slot.index];
       if (!nextItem) continue;
-      if (!prevItem || nextItem.value !== prevItem.value) {
-        syncStatSlot(slot, nextItem.value, undefined, nextSite, nextProfile);
-      }
-      if (!prevItem || nextItem.label !== prevItem.label) {
-        syncStatSlot(slot, undefined, nextItem.label, nextSite, nextProfile);
-      }
+      syncStatSlot(slot, nextItem.value, nextItem.label, nextSite, nextProfile);
     }
   } else {
     for (const slot of STAT_SLOT_KEYS) {
