@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798820505501,
+  "updatedAt": 1798820522513,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -378,10 +378,16 @@
         "Unreal Engine 5",
         "Early Game Designs"
       ],
-      "photoUrl": "",
+      "photoUrl": "blob:https://chatgpt.com/52d5c9ac-70b4-4f0c-b175-c8ad92351670",
       "photoCaption": "",
       "studioUrl": "https://www.lycusstudios.in/",
-      "photos": []
+      "photos": [
+        {
+          "url": "blob:https://chatgpt.com/52d5c9ac-70b4-4f0c-b175-c8ad92351670",
+          "caption": "",
+          "align": "center"
+        }
+      ]
     },
     {
       "id": "milestone-2",
