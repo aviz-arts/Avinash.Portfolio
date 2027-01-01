@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798828253505,
+  "updatedAt": 1798828261260,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -378,6 +378,13 @@
       {
         "id": "level-card-1798828251691",
         "title": "Set Dressing",
+        "description": "",
+        "tag": "",
+        "icon": "compass"
+      },
+      {
+        "id": "level-card-1798828259243",
+        "title": "Look Development",
         "description": "",
         "tag": "",
         "icon": "compass"
