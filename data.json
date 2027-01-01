@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813781363,
+  "updatedAt": 1798813790993,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -103,7 +103,7 @@
     "stats": {
       "shippedTitles": "4 Titles",
       "lumenFrametime": "4+ Years",
-      "experienceYears": "UE5.4",
+      "experienceYears": "1+ Years",
       "shadowPasses": "60.0 FPS"
     },
     "tools": [
@@ -147,7 +147,7 @@
     "stat1Label": "Game Design & Lighting Focus",
     "stat2Value": "4+ Years",
     "stat2Label": "Game Design & Mechanics Focus",
-    "stat3Value": "UE5.4",
+    "stat3Value": "1+ Years",
     "stat3Label": "Custom Metric Label",
     "stat4Value": "60.0 FPS",
     "stat4Label": "Lumen Console Frametime (Passion)",
@@ -226,7 +226,7 @@
     "resumeBenchmark1Label": "Game Design & Lighting Focus",
     "resumeBenchmark2Value": "4+ Years",
     "resumeBenchmark2Label": "Game Design & Mechanics Focus",
-    "resumeBenchmark3Value": "UE5.4",
+    "resumeBenchmark3Value": "1+ Years",
     "resumeBenchmark3Label": "Custom Metric Label",
     "resumeBenchmark4Value": "60.0 FPS",
     "resumeBenchmark4Label": "Lumen Console Frametime (Passion)",
@@ -332,7 +332,7 @@
       },
       {
         "id": "about-stat-1798813779550",
-        "value": "UE5.4",
+        "value": "1+ Years",
         "label": "Custom Metric Label",
         "detail": "Production specification"
       }
