@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798818205129,
+  "updatedAt": 1798818357266,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -387,7 +387,7 @@
     {
       "id": "milestone-3",
       "year": "2025",
-      "role": "Built a Game creator and gaming community",
+      "role": "Established a Game Development & Gaming Community",
       "studio": "Pondichéry Gamers Alliance · Community",
       "location": "Puducherry, India",
       "description": "Designed encounter spaces, player progression economies, and procedural dungeon lighting pipelines.",
