@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813922562,
+  "updatedAt": 1798813959829,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -415,7 +415,7 @@
       "role": "Junior Game & Narrative Designer",
       "studio": "Lycus Studios · Indie Action-Adventure Title",
       "location": "Puducherry, India",
-      "description": "Prototyped core game mechanics, camera feel, and physical blockouts.",
+      "description": "Prototyped core game mechanics, missions, and narratives.",
       "achievements": [
         "Iterated on character jump curves, camera shake impulse responses, and tactile impact frames.",
         "Built 15+ rapid gameplay blockouts and greybox test corridors to stress-test collision and player momentum.",
