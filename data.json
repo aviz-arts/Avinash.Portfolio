@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798816105071,
+  "updatedAt": 1798816116878,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -368,7 +368,7 @@
       "year": "2026",
       "role": "Unreal Lighting Artist",
       "studio": "Foundry 42 Studios · Tactical Competitive Shooter",
-      "location": "Hybrid",
+      "location": "Puducherry, India",
       "description": "Specialized in 3D arena spatial topology, cover height metrics, and multiplayer competitive balance.",
       "achievements": [
         "Engineered 3-lane tournament competitive arenas with strict 12-second cross-map rotation times and 45° sightline wedges for 50.4% win-rate symmetry.",
