@@ -284,12 +284,23 @@ export const DEFAULT_PARALLAX_SETTINGS: ParallaxSettings = {
   smoothing: 0.06,
 };
 
-export type MilestonePhotoAlign = 'contain' | 'top' | 'center' | 'bottom' | 'left' | 'right';
+export type MilestonePhotoAlign =
+  | 'contain'
+  | 'top'
+  | 'center'
+  | 'bottom'
+  | 'left'
+  | 'right'
+  | 'custom';
 
 export interface MilestonePhoto {
   url: string;
   caption?: string;
   align?: MilestonePhotoAlign;
+  /** Manual focal point X percentage (0-100) used when align === 'custom' */
+  focusX?: number;
+  /** Manual focal point Y percentage (0-100) used when align === 'custom' */
+  focusY?: number;
 }
 
 export interface ResumeMilestone {

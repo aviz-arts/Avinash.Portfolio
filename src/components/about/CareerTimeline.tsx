@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   MapPin,
@@ -9,8 +9,6 @@ import {
   Image as ImageIcon,
   ZoomIn,
   X,
-  ChevronDown,
-  ChevronUp,
   ChevronLeft,
   ChevronRight,
   ArrowUp,
@@ -58,6 +56,8 @@ const getPhotoAlignClass = (align?: MilestonePhotoAlign): string => {
   switch (align) {
     case 'contain':
       return 'object-contain bg-black';
+    case 'custom':
+      return 'object-cover';
     case 'top':
       return 'object-cover object-top';
     case 'bottom':
@@ -70,6 +70,48 @@ const getPhotoAlignClass = (align?: MilestonePhotoAlign): string => {
     default:
       return 'object-cover object-center';
   }
+};
+
+const getPresetFocus = (align?: MilestonePhotoAlign): { x: number; y: number } => {
+  switch (align) {
+    case 'top':
+      return { x: 50, y: 0 };
+    case 'bottom':
+      return { x: 50, y: 100 };
+    case 'left':
+      return { x: 0, y: 50 };
+    case 'right':
+      return { x: 100, y: 50 };
+    case 'center':
+    case 'contain':
+    default:
+      return { x: 50, y: 50 };
+  }
+};
+
+const getPhotoFocus = (photo: MilestonePhoto): { x: number; y: number } => {
+  if (photo.align === 'custom') {
+    const x =
+      typeof photo.focusX === 'number' ? Math.max(0, Math.min(100, Math.round(photo.focusX))) : 50;
+    const y =
+      typeof photo.focusY === 'number' ? Math.max(0, Math.min(100, Math.round(photo.focusY))) : 50;
+    return { x, y };
+  }
+  return getPresetFocus(photo.align);
+};
+
+const getPhotoObjectPositionStyle = (
+  photo: MilestonePhoto,
+  override?: { x: number; y: number }
+): React.CSSProperties | undefined => {
+  if (override) {
+    return { objectPosition: `${override.x}% ${override.y}%` };
+  }
+  if (photo.align === 'custom') {
+    const { x, y } = getPhotoFocus(photo);
+    return { objectPosition: `${x}% ${y}%` };
+  }
+  return undefined;
 };
 
 const getMilestonePhotos = (milestone: ResumeMilestone): MilestonePhoto[] => {
@@ -98,11 +140,11 @@ const parseCompanyAndTitle = (
     };
   }
   const raw = milestone.studio || '';
-  const sepIdx = raw.indexOf(' · ');
-  if (sepIdx !== -1) {
+  const match = raw.match(/\s*·\s*/);
+  if (match && match.index !== undefined) {
     return {
-      company: raw.slice(0, sepIdx).trim(),
-      title: raw.slice(sepIdx + 3).trim(),
+      company: raw.slice(0, match.index).trim(),
+      title: raw.slice(match.index + match[0].length).trim(),
     };
   }
   return { company: raw, title: '' };
@@ -113,8 +155,13 @@ const getYearLabel = (milestone: ResumeMilestone): string =>
 
 const getCompactYear = (milestone: ResumeMilestone): string => {
   const raw = milestone.year?.trim() || '';
-  const match = raw.match(/\b(19|20)\d{2}\b/);
-  return match ? match[0] : raw || 'Year';
+  const years = raw.match(/\b(19|20)\d{2}\b/g);
+  if (years && years.length >= 2) {
+    return years[0] === years[years.length - 1]
+      ? years[0]
+      : `${years[0]} - ${years[years.length - 1]}`;
+  }
+  return years?.[0] || raw || 'Year';
 };
 
 const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
@@ -137,7 +184,6 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
   const [activeMilestoneId, setActiveMilestoneId] = useState<string | null>(
     milestones[milestones.length - 1]?.id ?? null
   );
-  const [expandedAchievements, setExpandedAchievements] = useState<Record<string, boolean>>({});
   const [newTagDrafts, setNewTagDrafts] = useState<Record<string, string>>({});
 
   // Photo editor modal upload states
@@ -145,6 +191,11 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const [draggingFocus, setDraggingFocus] = useState<{
+    photoIdx: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const spineContainerRef = useRef<HTMLDivElement>(null);
@@ -157,6 +208,28 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
     centers: Array<{ id: string; center: number }>;
   }>({ height: 1, centers: [] });
   const lastBeamProgressRef = useRef<number>(-1);
+
+  const yearNavItems = useMemo(() => {
+    const seen = new Map<
+      string,
+      { compactYear: string; fullYear: string; targetId: string; milestoneIds: string[] }
+    >();
+    for (const m of milestones) {
+      const compactYear = getCompactYear(m);
+      const existing = seen.get(compactYear);
+      if (existing) {
+        existing.milestoneIds.push(m.id);
+      } else {
+        seen.set(compactYear, {
+          compactYear,
+          fullYear: getYearLabel(m),
+          targetId: m.id,
+          milestoneIds: [m.id],
+        });
+      }
+    }
+    return Array.from(seen.values());
+  }, [milestones]);
 
   activeIdRef.current = activeMilestoneId;
 
@@ -382,7 +455,6 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
   const handleAddAchievement = (milestoneId: string, currentAchievements: string[]) => {
     const updated = [...currentAchievements, 'New production achievement or system metric...'];
     onUpdateMilestone(milestoneId, { achievements: updated });
-    setExpandedAchievements((prev) => ({ ...prev, [milestoneId]: true }));
   };
 
   const handleUpdateAchievement = (
@@ -424,10 +496,6 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  };
-
-  const toggleAchievements = (id: string) => {
-    setExpandedAchievements((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const activeIndex = Math.max(
@@ -709,31 +777,129 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
 
                       {targetPhotos.map((photo, pIdx) => {
                         const currentAlign: MilestonePhotoAlign = photo.align || 'center';
+                        const isDraggingThis = draggingFocus?.photoIdx === pIdx;
+                        const activeFocus = isDraggingThis
+                          ? { x: draggingFocus.x, y: draggingFocus.y }
+                          : getPhotoFocus(photo);
+                        const previewAlign: MilestonePhotoAlign = isDraggingThis
+                          ? 'custom'
+                          : currentAlign;
+                        const showReticle = isDraggingThis || currentAlign !== 'contain';
+
+                        const readPointerFocus = (
+                          e: React.PointerEvent<HTMLDivElement>
+                        ): { x: number; y: number } => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const x = Math.round(
+                            Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100))
+                          );
+                          const y = Math.round(
+                            Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100))
+                          );
+                          return { x, y };
+                        };
+
                         return (
                           <div
                             key={`${photo.url.slice(0, 24)}-${pIdx}`}
-                            className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-4"
+                            className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 grid grid-cols-1 sm:grid-cols-[240px_minmax(0,1fr)] gap-4"
                           >
-                            {/* Live Preview with Active Alignment */}
-                            <div className="relative aspect-[16/10] w-full rounded-lg overflow-hidden bg-black border border-zinc-800">
+                            {/* Interactive On-Spot Manual Align Preview */}
+                            <div
+                              onPointerDown={(e) => {
+                                e.preventDefault();
+                                e.currentTarget.setPointerCapture(e.pointerId);
+                                const next = readPointerFocus(e);
+                                setDraggingFocus({ photoIdx: pIdx, x: next.x, y: next.y });
+                              }}
+                              onPointerMove={(e) => {
+                                if (!isDraggingThis || !e.currentTarget.hasPointerCapture(e.pointerId))
+                                  return;
+                                const next = readPointerFocus(e);
+                                setDraggingFocus({ photoIdx: pIdx, x: next.x, y: next.y });
+                              }}
+                              onPointerUp={(e) => {
+                                if (!isDraggingThis) return;
+                                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                                  e.currentTarget.releasePointerCapture(e.pointerId);
+                                }
+                                const nextFocus = readPointerFocus(e);
+                                setDraggingFocus(null);
+                                const next = targetPhotos.map((item, idx) =>
+                                  idx === pIdx
+                                    ? {
+                                        ...item,
+                                        align: 'custom' as MilestonePhotoAlign,
+                                        focusX: nextFocus.x,
+                                        focusY: nextFocus.y,
+                                      }
+                                    : item
+                                );
+                                commitMilestonePhotos(editingTarget.id, next);
+                              }}
+                              onPointerCancel={() => {
+                                if (isDraggingThis) setDraggingFocus(null);
+                              }}
+                              title="Click or drag directly on the photo to set its focal point"
+                              className="relative aspect-[16/10] w-full rounded-lg overflow-hidden bg-black border border-zinc-800 hover:border-red-500/70 transition-colors cursor-crosshair touch-none select-none group/align"
+                            >
                               <img
                                 src={photo.url}
                                 alt={photo.caption || `Photo ${pIdx + 1}`}
-                                className={`w-full h-full ${getPhotoAlignClass(currentAlign)}`}
+                                draggable={false}
+                                className={`w-full h-full pointer-events-none ${getPhotoAlignClass(
+                                  previewAlign
+                                )}`}
+                                style={getPhotoObjectPositionStyle(
+                                  photo,
+                                  isDraggingThis ? activeFocus : undefined
+                                )}
                               />
-                              <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-zinc-200 border border-white/10">
+
+                              {/* Focal Point Reticle */}
+                              {showReticle && (
+                                <span
+                                  aria-hidden="true"
+                                  style={{
+                                    left: `${activeFocus.x}%`,
+                                    top: `${activeFocus.y}%`,
+                                  }}
+                                  className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-opacity ${
+                                    isDraggingThis || currentAlign === 'custom'
+                                      ? 'border-red-500 bg-red-500/20 shadow-[0_0_10px_rgba(239,68,68,0.9)] opacity-100'
+                                      : 'border-white/75 bg-black/30 opacity-65 group-hover/align:opacity-100'
+                                  }`}
+                                >
+                                  <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                </span>
+                              )}
+
+                              <span className="pointer-events-none absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-zinc-200 border border-white/10">
                                 {pIdx === 0 ? 'Cover' : `#${pIdx + 1}`}
+                              </span>
+
+                              <span className="pointer-events-none absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-zinc-200 border border-white/10 tabular-nums">
+                                {previewAlign === 'contain'
+                                  ? 'Click to align'
+                                  : isDraggingThis || currentAlign === 'custom'
+                                  ? `${activeFocus.x}% · ${activeFocus.y}%`
+                                  : 'Drag to align'}
                               </span>
                             </div>
 
                             {/* Controls */}
                             <div className="space-y-3 min-w-0 flex flex-col justify-between">
                               <div className="space-y-2.5">
-                                {/* Per-Photo Alignment Picker */}
-                                <div>
-                                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 uppercase mb-1.5">
-                                    <AlignCenter className="w-3 h-3 text-red-500" />
-                                    <span>Photo Alignment</span>
+                                {/* Auto Presets + Manual Spot Alignment */}
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-400 uppercase">
+                                    <span className="flex items-center gap-1.5">
+                                      <AlignCenter className="w-3 h-3 text-red-500" />
+                                      <span>Photo Alignment</span>
+                                    </span>
+                                    <span className="text-[10px] normal-case text-zinc-500">
+                                      Drag photo or pick preset
+                                    </span>
                                   </div>
                                   <div className="flex flex-wrap gap-1.5">
                                     {ALIGN_OPTIONS.map((opt) => (
@@ -741,8 +907,16 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                                         key={opt.value}
                                         type="button"
                                         onClick={() => {
+                                          const preset = getPresetFocus(opt.value);
                                           const next = targetPhotos.map((item, idx) =>
-                                            idx === pIdx ? { ...item, align: opt.value } : item
+                                            idx === pIdx
+                                              ? {
+                                                  ...item,
+                                                  align: opt.value,
+                                                  focusX: preset.x,
+                                                  focusY: preset.y,
+                                                }
+                                              : item
                                           );
                                           commitMilestonePhotos(editingTarget.id, next);
                                         }}
@@ -755,6 +929,92 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                                         {opt.label}
                                       </button>
                                     ))}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const focus = getPhotoFocus(photo);
+                                        const next = targetPhotos.map((item, idx) =>
+                                          idx === pIdx
+                                            ? {
+                                                ...item,
+                                                align: 'custom' as MilestonePhotoAlign,
+                                                focusX: focus.x,
+                                                focusY: focus.y,
+                                              }
+                                            : item
+                                        );
+                                        commitMilestonePhotos(editingTarget.id, next);
+                                      }}
+                                      className={`px-2.5 py-1 rounded-md text-[11px] font-mono border transition-colors cursor-pointer ${
+                                        currentAlign === 'custom'
+                                          ? 'bg-red-600 border-red-500 text-white font-semibold'
+                                          : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
+                                      }`}
+                                    >
+                                      Manual
+                                    </button>
+                                  </div>
+
+                                  {/* Fine-tune X / Y sliders */}
+                                  <div className="grid grid-cols-2 gap-3 pt-1">
+                                    <label className="space-y-1">
+                                      <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                                        <span>X (Left–Right)</span>
+                                        <span className="text-zinc-300 tabular-nums">
+                                          {activeFocus.x}%
+                                        </span>
+                                      </div>
+                                      <input
+                                        type="range"
+                                        min={0}
+                                        max={100}
+                                        value={activeFocus.x}
+                                        onChange={(e) => {
+                                          const nextX = Number(e.target.value);
+                                          const next = targetPhotos.map((item, idx) =>
+                                            idx === pIdx
+                                              ? {
+                                                  ...item,
+                                                  align: 'custom' as MilestonePhotoAlign,
+                                                  focusX: nextX,
+                                                  focusY: activeFocus.y,
+                                                }
+                                              : item
+                                          );
+                                          commitMilestonePhotos(editingTarget.id, next);
+                                        }}
+                                        className="w-full h-1.5 rounded-lg appearance-none bg-zinc-800 accent-red-500 cursor-pointer"
+                                      />
+                                    </label>
+                                    <label className="space-y-1">
+                                      <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                                        <span>Y (Top–Bottom)</span>
+                                        <span className="text-zinc-300 tabular-nums">
+                                          {activeFocus.y}%
+                                        </span>
+                                      </div>
+                                      <input
+                                        type="range"
+                                        min={0}
+                                        max={100}
+                                        value={activeFocus.y}
+                                        onChange={(e) => {
+                                          const nextY = Number(e.target.value);
+                                          const next = targetPhotos.map((item, idx) =>
+                                            idx === pIdx
+                                              ? {
+                                                  ...item,
+                                                  align: 'custom' as MilestonePhotoAlign,
+                                                  focusX: activeFocus.x,
+                                                  focusY: nextY,
+                                                }
+                                              : item
+                                          );
+                                          commitMilestonePhotos(editingTarget.id, next);
+                                        }}
+                                        className="w-full h-1.5 rounded-lg appearance-none bg-zinc-800 accent-red-500 cursor-pointer"
+                                      />
+                                    </label>
                                   </div>
                                 </div>
 
@@ -901,26 +1161,27 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-4 print:hidden">
-          {milestones.length > 1 && (
+          {yearNavItems.length > 1 && (
             <nav
               aria-label="Timeline year compact jump"
               className="flex xl:hidden flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-mono"
             >
-              {milestones.map((m) => {
-                const isSelected = activeMilestoneId === m.id;
-                const compactYear = getCompactYear(m);
+              {yearNavItems.map((item) => {
+                const isSelected = Boolean(
+                  activeMilestoneId && item.milestoneIds.includes(activeMilestoneId)
+                );
                 return (
                   <button
-                    key={`jump-mobile-${m.id}`}
+                    key={`jump-mobile-${item.compactYear}`}
                     type="button"
-                    onClick={() => handleJumpToMilestone(m.id)}
+                    onClick={() => handleJumpToMilestone(item.targetId)}
                     className={`flex items-center gap-2 transition-colors cursor-pointer ${
                       isSelected
                         ? 'text-white font-bold tracking-[0.1em]'
                         : 'text-zinc-500 hover:text-zinc-300'
                     }`}
                   >
-                    <span>{compactYear}</span>
+                    <span>{item.compactYear}</span>
                     <span
                       className={`rounded-full transition-colors duration-200 ${
                         isSelected
@@ -989,8 +1250,8 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
         /* Bottom-up Year Timeline + Sticky Right Year Rail */
         <div
           className={`relative z-10 ${
-            milestones.length > 1
-              ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_136px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_152px] 2xl:gap-10'
+            yearNavItems.length > 1
+              ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_156px] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_172px] 2xl:gap-10'
               : ''
           } print:block`}
         >
@@ -1037,32 +1298,39 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                   ? Math.min(activePhotoIndexMap[milestone.id] ?? 0, photos.length - 1)
                   : 0;
               const currentPhoto = photos[activePhotoIdx];
-              const cardOnLeft = index % 2 === 0;
               const isActive = activeMilestoneId === milestone.id;
-              const isAchievementsOpen = isOwner || Boolean(expandedAchievements[milestone.id]);
               const visibleTags = milestone.techStack
                 .map((tech, originalIdx) => ({ tech, originalIdx }))
                 .filter(({ tech }) => isOwner || Boolean(tech.trim()));
+              const hasRightContent =
+                isOwner ||
+                Boolean(currentPhoto) ||
+                Boolean(milestone.description) ||
+                milestone.achievements.length > 0 ||
+                visibleTags.length > 0;
 
-              const cardPanel = (
-                <div
-                  className={`relative rounded-2xl p-5 sm:p-6 border transition-colors duration-300 overflow-hidden print:bg-white print:border-zinc-300 print:shadow-none ${
-                    isActive
-                      ? 'bg-[#0b0b0f]/95 border-red-500/40 shadow-[0_18px_42px_-16px_rgba(0,0,0,0.82),0_0_22px_-12px_rgba(239,68,68,0.42)]'
-                      : 'bg-[#0a0a0e]/92 border-zinc-800/85 hover:border-zinc-700/90 shadow-lg shadow-black/50'
+              const panelSurfaceClass = `relative rounded-2xl p-5 sm:p-6 border transition-colors duration-300 overflow-hidden print:bg-white print:border-zinc-300 print:shadow-none ${
+                isActive
+                  ? 'bg-[#0b0b0f]/95 border-red-500/40 shadow-[0_18px_42px_-16px_rgba(0,0,0,0.82),0_0_22px_-12px_rgba(239,68,68,0.42)]'
+                  : 'bg-[#0a0a0e]/92 border-zinc-800/85 hover:border-zinc-700/90 shadow-lg shadow-black/50'
+              }`;
+
+              const rimLight = (
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 top-0 h-px transition-opacity duration-500 print:hidden ${
+                    isActive ? 'opacity-100' : 'opacity-45 group-hover/row:opacity-85'
                   }`}
-                >
-                  {/* Signature Top-Edge Crimson Rim Light */}
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 top-0 h-px transition-opacity duration-500 print:hidden ${
-                      isActive ? 'opacity-100' : 'opacity-45 group-hover/row:opacity-85'
-                    }`}
-                    style={{
-                      background:
-                        'linear-gradient(90deg, rgba(220,38,38,0.95) 0%, rgba(239,68,68,0.55) 45%, rgba(153,27,27,0.12) 100%)',
-                    }}
-                  />
+                  style={{
+                    background:
+                      'linear-gradient(90deg, rgba(220,38,38,0.95) 0%, rgba(239,68,68,0.55) 45%, rgba(153,27,27,0.12) 100%)',
+                  }}
+                />
+              );
+
+              const identityPanel = (
+                <div className={panelSurfaceClass}>
+                  {rimLight}
 
                   <div className="space-y-4">
                     {/* 1. Year Line + Owner Controls */}
@@ -1155,18 +1423,33 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                             <span className="inline-flex items-center gap-1.5 text-zinc-200 min-w-0">
                               <Building2 className="w-3.5 h-3.5 text-red-500 shrink-0" />
                               {isOwner ? (
-                                <EditableText
-                                  value={company}
-                                  onChange={(v) =>
-                                    onUpdateMilestone(milestone.id, {
-                                      studio: v,
-                                      projectTitle,
-                                    })
-                                  }
-                                  isOwner={isOwner}
-                                  label="Company Name"
-                                  placeholder="Add company name"
-                                />
+                                <>
+                                  <EditableText
+                                    value={company}
+                                    onChange={(v) =>
+                                      onUpdateMilestone(milestone.id, {
+                                        studio: v,
+                                        projectTitle,
+                                      })
+                                    }
+                                    isOwner={isOwner}
+                                    label="Company Name"
+                                    placeholder="Add company name"
+                                  />
+                                  {companyHref && (
+                                    <a
+                                      href={companyHref}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={(e) => e.stopPropagation()}
+                                      title={`Open ${company || 'company website'}`}
+                                      aria-label={`Open ${company || 'company website'}`}
+                                      className="inline-flex items-center justify-center p-1 rounded text-red-400 hover:text-white hover:bg-red-600/20 transition-colors shrink-0"
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5" />
+                                    </a>
+                                  )}
+                                </>
                               ) : companyHref ? (
                                 <a
                                   href={companyHref}
@@ -1253,10 +1536,18 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                         </div>
                       )}
                     </div>
+                  </div>
+                </div>
+              );
 
+              const contentPanel = hasRightContent ? (
+                <div className={panelSurfaceClass}>
+                  {rimLight}
+
+                  <div className="space-y-4">
                     {/* 3. Photos Gallery (ABOVE description, achievements, and tags) */}
                     {currentPhoto ? (
-                      <div className="space-y-2 pt-1">
+                      <div className="space-y-2">
                         <div
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1280,6 +1571,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                             className={`w-full h-full ${getPhotoAlignClass(
                               currentPhoto.align
                             )} transition-transform duration-500 ease-out group-hover/photo:scale-[1.02]`}
+                            style={getPhotoObjectPositionStyle(currentPhoto)}
                           />
 
                           {/* Prev/Next Controls for multi-photo gallery */}
@@ -1358,6 +1650,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                                   src={p.url}
                                   alt={p.caption || `Thumbnail ${pIdx + 1}`}
                                   className={`w-full h-full ${getPhotoAlignClass(p.align)}`}
+                                  style={getPhotoObjectPositionStyle(p)}
                                 />
                               </button>
                             ))}
@@ -1410,49 +1703,32 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                       </p>
                     )}
 
-                    {/* Collapsible Key Achievements & Metrics Drawer */}
+                    {/* Key Achievements & Metrics (always visible) */}
                     {(milestone.achievements.length > 0 || isOwner) && (
-                      <div>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleAchievements(milestone.id);
-                          }}
-                          className="text-[11px] font-mono text-zinc-400 hover:text-red-400 inline-flex items-center gap-1.5 transition-colors cursor-pointer print:hidden"
-                        >
-                          <span className="uppercase tracking-wider">
-                            {siteContent?.aboutTimelineAchievementsLabel ||
-                              'Key Achievements & Metrics'}{' '}
-                            ({milestone.achievements.length})
-                          </span>
-                          {isAchievementsOpen ? (
-                            <ChevronUp className="w-3.5 h-3.5" />
+                      <div className="space-y-2.5">
+                        <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">
+                          {isOwner ? (
+                            <EditableText
+                              value={
+                                siteContent?.aboutTimelineAchievementsLabel ??
+                                'Key Achievements & Metrics'
+                              }
+                              onChange={(v) =>
+                                onUpdateSiteContent?.('aboutTimelineAchievementsLabel', v)
+                              }
+                              isOwner={isOwner}
+                              label="Achievements Section Label"
+                            />
                           ) : (
-                            <ChevronDown className="w-3.5 h-3.5" />
+                            <span>
+                              {siteContent?.aboutTimelineAchievementsLabel ||
+                                'Key Achievements & Metrics'}{' '}
+                              ({milestone.achievements.length})
+                            </span>
                           )}
-                        </button>
+                        </div>
 
-                        <div
-                          className={`mt-2.5 space-y-2 pl-3 border-l border-red-500/35 ${
-                            isAchievementsOpen ? 'block' : 'hidden print:block'
-                          }`}
-                        >
-                          {isOwner && (
-                            <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mb-1">
-                              <EditableText
-                                value={
-                                  siteContent?.aboutTimelineAchievementsLabel ??
-                                  'Key Achievements & Metrics'
-                                }
-                                onChange={(v) =>
-                                  onUpdateSiteContent?.('aboutTimelineAchievementsLabel', v)
-                                }
-                                isOwner={isOwner}
-                                label="Achievements Section Label"
-                              />
-                            </div>
-                          )}
+                        <div className="space-y-2 pl-3 border-l border-red-500/35">
                           <ul className="space-y-1.5">
                             {milestone.achievements.map((ach, aIdx) => (
                               <li
@@ -1606,7 +1882,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                       ))}
                   </div>
                 </div>
-              );
+              ) : null;
 
               return (
                 <div
@@ -1616,7 +1892,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                     rowRefs.current[milestone.id] = el;
                   }}
                   onClick={() => setActiveMilestoneId(milestone.id)}
-                  className="group/row relative scroll-mt-28 grid grid-cols-1 lg:grid-cols-[1fr_56px_1fr] gap-5 lg:gap-4 items-center print:grid-cols-1 print:break-inside-avoid"
+                  className="group/row relative scroll-mt-28 grid grid-cols-1 lg:grid-cols-[1fr_56px_1fr] gap-4 lg:gap-4 items-center print:grid-cols-1 print:break-inside-avoid"
                 >
                   {/* Mobile / Tablet Spine Node */}
                   <button
@@ -1639,22 +1915,8 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                     />
                   </button>
 
-                  {/* Desktop Left Slot */}
-                  <div className="min-w-0">
-                    {cardOnLeft ? (
-                      cardPanel
-                    ) : (
-                      <div className="hidden lg:flex justify-end pr-4">
-                        <span
-                          className={`text-sm font-mono font-bold tracking-[0.16em] transition-colors ${
-                            isActive ? 'text-red-400' : 'text-zinc-500'
-                          }`}
-                        >
-                          {yearLabel}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                  {/* Left Slot: Year, Role, Company, Website Link, Location, Project Title */}
+                  <div className="min-w-0">{identityPanel}</div>
 
                   {/* Desktop Center Spine Node */}
                   <div className="hidden lg:flex items-center justify-center relative z-20 print:hidden">
@@ -1681,45 +1943,31 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                     </button>
                   </div>
 
-                  {/* Desktop Right Slot */}
-                  <div className="min-w-0">
-                    {!cardOnLeft ? (
-                      cardPanel
-                    ) : (
-                      <div className="hidden lg:flex justify-start pl-4">
-                        <span
-                          className={`text-sm font-mono font-bold tracking-[0.16em] transition-colors ${
-                            isActive ? 'text-red-400' : 'text-zinc-500'
-                          }`}
-                        >
-                          {yearLabel}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                  {/* Right Slot: Photos Gallery, Description, Achievements & Tech Stack */}
+                  <div className="min-w-0">{contentPanel}</div>
                 </div>
               );
             })}
           </div>
 
           {/* Dedicated Sticky Right Year Rail (xl+) */}
-          {milestones.length > 1 && (
+          {yearNavItems.length > 1 && (
             <aside
               aria-label="Timeline year navigation"
               className="hidden xl:block min-w-0 print:hidden"
             >
               <nav className="sticky top-[40vh] flex flex-col items-end gap-5 py-2 pr-1">
-                {milestones.map((m) => {
-                  const isSelected = activeMilestoneId === m.id;
-                  const compactYear = getCompactYear(m);
-                  const fullYear = getYearLabel(m);
+                {yearNavItems.map((item) => {
+                  const isSelected = Boolean(
+                    activeMilestoneId && item.milestoneIds.includes(activeMilestoneId)
+                  );
                   return (
                     <button
-                      key={`rail-dot-${m.id}`}
+                      key={`rail-dot-${item.compactYear}`}
                       type="button"
-                      onClick={() => handleJumpToMilestone(m.id)}
-                      title={fullYear}
-                      aria-label={`Jump to ${fullYear}`}
+                      onClick={() => handleJumpToMilestone(item.targetId)}
+                      title={item.fullYear}
+                      aria-label={`Jump to ${item.fullYear}`}
                       className="group/dot flex items-center justify-end gap-3 py-0.5 cursor-pointer focus:outline-none max-w-full"
                     >
                       <span
@@ -1734,7 +1982,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                             isSelected ? 'text-white' : 'text-zinc-400 group-hover/dot:text-zinc-200'
                           }`}
                         >
-                          {compactYear}
+                          {item.compactYear}
                         </span>
                       </span>
 
