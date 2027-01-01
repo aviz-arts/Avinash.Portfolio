@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798818434052,
+  "updatedAt": 1798818592346,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -342,6 +342,22 @@
         "value": "1+ Years",
         "label": "Lighting Exp",
         "detail": "Unreal Engine"
+      }
+    ],
+    "levelCards": [
+      {
+        "id": "level-card-1",
+        "title": "Gameplay Loops & Mechanics Design",
+        "description": "Designing responsive character verbs, combat timing windows, risk/reward resource economies, and satisfying feedback feel. Iterating continuously on controller response and mechanical clarity.",
+        "tag": "Systems Architecture · Player Psychology",
+        "icon": "compass"
+      },
+      {
+        "id": "level-card-3",
+        "title": "Lighting-Driven Diegetic Wayfinding",
+        "description": "Leveraging my passion for lighting to reinforce game design goals: subconscious focal beacons, silhouette contrast for threat identification, and zero-HUD spatial navigation that keeps players immersed.",
+        "tag": "Diegetic Guidance · 94% Unassisted Flow",
+        "icon": "sparkles"
       }
     ]
   },
