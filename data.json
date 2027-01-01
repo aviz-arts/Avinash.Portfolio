@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798819553516,
+  "updatedAt": 1798819556697,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -371,7 +371,7 @@
       "location": "Puducherry, India",
       "description": "Leading the core gameplay experience, player mechanics, and cinematic lighting vision for an unannounced Unreal Engine 5 title.",
       "achievements": [
-        "Architected responsive 5-verb parkour traversal system (Sprint, Slide, Wall-Run, Vault, Grapple) with variable coyote-time buffering, reducing missed-jump frustration by 88%.",
+        "Contributed to the initial stages of game development, assisting with concept development, brainstorming, and early game-design discussions.",
         "Engineered combat pacing curves and boss encounter state machines balancing stamina economy and risk/reward parry timings.",
         "Designed diegetic lighting wayfinding architecture where contrast and warmth subconsciously guide player orientation, eliminating HUD clutter while guarding 60 FPS console frametimes."
       ],
