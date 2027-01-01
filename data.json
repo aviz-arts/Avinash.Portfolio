@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798814009267,
+  "updatedAt": 1798814035147,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -418,8 +418,8 @@
       "description": "Prototyped core game mechanics, missions, and narratives.",
       "achievements": [
         "Iterated on character jump curves, camera shake impulse responses, and tactile impact frames.",
-        "Built 15+ rapid gameplay blockouts and greybox test corridors to stress-test collision and player momentum.",
-        "Authored lighting documentation and bake pipelines for optimized mobile and PC performance."
+        "",
+        ""
       ],
       "techStack": [
         "Unreal Engine 4",
