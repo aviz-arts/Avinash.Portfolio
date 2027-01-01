@@ -922,7 +922,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
             const stackEl = (
               <div
                 key={`stack-${group.stackIds.join('+')}`}
-                className={`lg:col-span-8 h-full flex flex-col gap-6 ${
+                className={`lg:col-span-8 h-full flex flex-col justify-center gap-6 ${
                   group.portraitSide === 'right' ? 'lg:order-1' : 'lg:order-2'
                 }`}
               >

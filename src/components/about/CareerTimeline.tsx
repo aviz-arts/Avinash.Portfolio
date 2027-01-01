@@ -123,7 +123,7 @@ const getMilestonePhotos = (milestone: ResumeMilestone): MilestonePhoto[] => {
       {
         url: milestone.photoUrl.trim(),
         caption: milestone.photoCaption,
-        align: 'center',
+        align: 'contain',
       },
     ];
   }
@@ -398,7 +398,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
         const compressed = await compressImageFile(file, 1920, 1080, 0.85);
         const uploaded = await uploadMediaFileToServer(compressed, file.name);
         const resolvedUrl = uploaded.ok && uploaded.url ? uploaded.url : compressed;
-        added.push({ url: resolvedUrl, caption: '', align: 'center' });
+        added.push({ url: resolvedUrl, caption: '', align: 'contain' });
       }
 
       if (added.length > 0) {
@@ -420,7 +420,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
     const existing = getMilestonePhotos(milestone);
     commitMilestonePhotos(milestone.id, [
       ...existing,
-      { url: trimmed, caption: '', align: 'center' },
+      { url: trimmed, caption: '', align: 'contain' },
     ]);
     setPhotoUrlDraft('');
     setUploadError(null);
@@ -785,7 +785,7 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                       </div>
 
                       {targetPhotos.map((photo, pIdx) => {
-                        const currentAlign: MilestonePhotoAlign = photo.align || 'center';
+                        const currentAlign: MilestonePhotoAlign = photo.align || 'contain';
                         const isDraggingThis = draggingFocus?.photoIdx === pIdx;
                         const activeFocus = isDraggingThis
                           ? { x: draggingFocus.x, y: draggingFocus.y }
@@ -850,15 +850,23 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                                 if (isDraggingThis) setDraggingFocus(null);
                               }}
                               title="Click or drag directly on the photo to set its focal point"
-                              className="relative aspect-[16/10] w-full rounded-lg overflow-hidden bg-black border border-zinc-800 hover:border-red-500/70 transition-colors cursor-crosshair touch-none select-none group/align"
+                              className={`relative w-full rounded-lg overflow-hidden bg-black border border-zinc-800 hover:border-red-500/70 transition-colors cursor-crosshair touch-none select-none group/align ${
+                                previewAlign === 'contain'
+                                  ? 'flex items-center justify-center'
+                                  : 'aspect-[16/10]'
+                              }`}
                             >
                               <img
                                 src={photo.url}
                                 alt={photo.caption || `Photo ${pIdx + 1}`}
                                 draggable={false}
-                                className={`w-full h-full pointer-events-none ${getPhotoAlignClass(
-                                  previewAlign
-                                )}`}
+                                className={
+                                  previewAlign === 'contain'
+                                    ? 'block w-full h-auto max-h-[340px] object-contain pointer-events-none'
+                                    : `w-full h-full pointer-events-none ${getPhotoAlignClass(
+                                        previewAlign
+                                      )}`
+                                }
                                 style={getPhotoObjectPositionStyle(
                                   photo,
                                   isDraggingThis ? activeFocus : undefined
@@ -1573,7 +1581,11 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                               index: activePhotoIdx,
                             });
                           }}
-                          className={`relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-black border transition-colors duration-300 cursor-zoom-in group/photo ${
+                          className={`relative w-full rounded-xl overflow-hidden bg-black border transition-colors duration-300 cursor-zoom-in group/photo ${
+                            !currentPhoto.align || currentPhoto.align === 'contain'
+                              ? 'flex items-center justify-center'
+                              : 'aspect-[16/10]'
+                          } ${
                             isActive
                               ? 'border-zinc-700/90'
                               : 'border-zinc-800/80 hover:border-zinc-700'
@@ -1584,9 +1596,13 @@ const CareerTimelineInner: React.FC<CareerTimelineProps> = ({
                             alt={currentPhoto.caption || milestone.role}
                             loading="lazy"
                             decoding="async"
-                            className={`w-full h-full ${getPhotoAlignClass(
-                              currentPhoto.align
-                            )} transition-transform duration-500 ease-out group-hover/photo:scale-[1.02]`}
+                            className={
+                              !currentPhoto.align || currentPhoto.align === 'contain'
+                                ? 'block w-full h-auto max-h-[70vh] object-contain transition-transform duration-500 ease-out group-hover/photo:scale-[1.01]'
+                                : `w-full h-full ${getPhotoAlignClass(
+                                    currentPhoto.align
+                                  )} transition-transform duration-500 ease-out group-hover/photo:scale-[1.02]`
+                            }
                             style={getPhotoObjectPositionStyle(currentPhoto)}
                           />
 
