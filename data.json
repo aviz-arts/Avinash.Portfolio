@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798815000635,
+  "updatedAt": 1798815908315,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -388,7 +388,7 @@
     },
     {
       "id": "milestone-3",
-      "year": "2020 — 2022",
+      "year": "2025",
       "role": "Gameplay Systems Designer & Lighting Specialist",
       "studio": "Emberworks Games · Action RPG",
       "location": "Bangalore, India",
