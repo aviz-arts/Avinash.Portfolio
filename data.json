@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798816152599,
+  "updatedAt": 1798816169366,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -343,7 +343,7 @@
     {
       "id": "milestone-1",
       "year": "2024 — Present",
-      "role": "Lead Game Designer & Technical Lighting Lead",
+      "role": "Content Designer",
       "studio": "Vertex Interactive · AAA Sci-Fi Action Title",
       "location": "Remote / Global Team",
       "description": "Leading the core gameplay experience, player mechanics, and cinematic lighting vision for an unannounced Unreal Engine 5 title.",
