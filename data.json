@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798816116878,
+  "updatedAt": 1798816152599,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -367,7 +367,7 @@
       "id": "milestone-2",
       "year": "2026",
       "role": "Unreal Lighting Artist",
-      "studio": "Foundry 42 Studios · Tactical Competitive Shooter",
+      "studio": "Techartlance · Lighting and Unreal Artist",
       "location": "Puducherry, India",
       "description": "Specialized in 3D arena spatial topology, cover height metrics, and multiplayer competitive balance.",
       "achievements": [
