@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798828329260,
+  "updatedAt": 1798828354862,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -318,7 +318,8 @@
       "DaVinci Resolve",
       "Diversion",
       "GitHub",
-      "Figma"
+      "Figma",
+      "Miro"
     ],
     "resumeBenchmarks": [
       {
