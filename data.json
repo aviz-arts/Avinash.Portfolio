@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813663497,
+  "updatedAt": 1798813686081,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -102,7 +102,7 @@
     "philosophyText": "When a Game Designer understands light transport, they do not need arbitrary floating objective arrows or artificial mini-map clutter. Contrast draws the crosshair, warmth signals safe recharge zones, silhouette breaks frame enemy weakpoints, and console frametimes remain protected because gameplay geometry and lighting budgets are planned together.",
     "stats": {
       "shippedTitles": "4 Titles",
-      "lumenFrametime": "100% Core",
+      "lumenFrametime": "4+ Years",
       "experienceYears": "7+ Years",
       "shadowPasses": "60.0 FPS"
     },
@@ -145,7 +145,7 @@
     "heroCaseStudiesCtaText": "Explore",
     "stat1Value": "4 Titles",
     "stat1Label": "Shipped Commercial Releases",
-    "stat2Value": "100% Core",
+    "stat2Value": "4+ Years",
     "stat2Label": "Game Design & Mechanics Focus",
     "stat3Value": "7+ Years",
     "stat3Label": "Game Design & Systems Exp",
@@ -224,7 +224,7 @@
     "resumeShowEducation": false,
     "resumeBenchmark1Value": "4 Titles",
     "resumeBenchmark1Label": "Shipped Releases (PC/Console)",
-    "resumeBenchmark2Value": "100% Core",
+    "resumeBenchmark2Value": "4+ Years",
     "resumeBenchmark2Label": "Game Design & Mechanics Focus",
     "resumeBenchmark3Value": "7+ Years",
     "resumeBenchmark3Label": "Game Industry Experience",
@@ -312,7 +312,7 @@
       },
       {
         "id": "bench-3",
-        "value": "3+ Years",
+        "value": "4+ Years",
         "label": "Game Industry Experience"
       }
     ],
@@ -326,7 +326,7 @@
       },
       {
         "id": "about-stat-3",
-        "value": "3+ Years",
+        "value": "4+ Years",
         "label": "Game Design & Systems Exp",
         "detail": "AAA & Award-Winning Indie"
       }
