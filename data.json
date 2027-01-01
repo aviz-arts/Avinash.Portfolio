@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813686081,
+  "updatedAt": 1798813711386,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -328,7 +328,7 @@
         "id": "about-stat-3",
         "value": "4+ Years",
         "label": "Game Design & Systems Exp",
-        "detail": "AAA & Award-Winning Indie"
+        "detail": "In Indie Studios"
       }
     ]
   },
