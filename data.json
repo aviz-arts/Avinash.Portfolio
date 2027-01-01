@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798828358816,
+  "updatedAt": 1798828525333,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -313,7 +313,6 @@
     "coreCompetenciesHeading": "CORE COMPETENCIES",
     "softwareHeading": "SOFTWARE",
     "softwareItems": [
-      "Unreal Engine",
       "Unreal Engine 5",
       "DaVinci Resolve",
       "Diversion",
