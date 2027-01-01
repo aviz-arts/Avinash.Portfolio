@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798818168417,
+  "updatedAt": 1798818170253,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -373,7 +373,6 @@
         "Conducted look-dev lighting experiments and ACES filmic color grading to maximize player target readability across HDR displays."
       ],
       "techStack": [
-        "Level Architecture",
         "3-Lane Topology",
         "Unreal Engine 5",
         "VSM",
