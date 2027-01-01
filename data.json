@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798819615985,
+  "updatedAt": 1798819859075,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -390,7 +390,7 @@
       "location": "Puducherry, India",
       "description": "Specialized in 3D arena spatial topology, cover height metrics, and multiplayer competitive balance.",
       "achievements": [
-        "",
+        "Designed and implemented real-time asset and environment lighting setups across Unreal Engine, Unity, and Roblox to establish scene mood, player readability, and visual composition.",
         ""
       ],
       "techStack": [
@@ -398,7 +398,7 @@
         "DaVinci Resolve",
         "Lighting",
         "Cinematics",
-        "Unity",
+        "Unreal Engine 5",
         "Roblox"
       ],
       "photoUrl": "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80",
