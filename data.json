@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813880699,
+  "updatedAt": 1798813922562,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -413,7 +413,7 @@
       "id": "milestone-4",
       "year": "2020 - 2024",
       "role": "Junior Game & Narrative Designer",
-      "studio": "PixelForge Interactive · Indie Action Title",
+      "studio": "Lycus Studios · Indie Action-Adventure Title",
       "location": "Puducherry, India",
       "description": "Prototyped core game mechanics, camera feel, and physical blockouts.",
       "achievements": [
