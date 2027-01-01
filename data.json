@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798815983739,
+  "updatedAt": 1798816000492,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -390,7 +390,7 @@
       "id": "milestone-3",
       "year": "2025",
       "role": "Built a Game creator and gaming community",
-      "studio": "Emberworks Games · Action RPG",
+      "studio": "Emberworks Games · Community",
       "location": "Puducherry, India",
       "description": "Designed encounter spaces, player progression economies, and procedural dungeon lighting pipelines.",
       "achievements": [
