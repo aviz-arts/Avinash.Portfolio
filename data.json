@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798819967610,
+  "updatedAt": 1798820010323,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -413,7 +413,7 @@
       "location": "Puducherry, India",
       "description": "Designed encounter spaces, player progression economies, and procedural dungeon lighting pipelines.",
       "achievements": [
-        "Structured 3D dungeon layouts and encounter zones using architectural landmarks, achieving 94% unassisted player wayfinding in playtests.",
+        "Successfully established and developed PGA (Pondicherry Gaming Association) as a growing game development and gaming community.",
         "Prototyped player combat verbs, AI attack spacing state machines, and consumable resource economies in Unreal Engine Blueprints and C++.",
         "Crafted volumetric atmospheric scattering and real-time bounce rigs that elevated visual mood while remaining within GPU budgets."
       ],
