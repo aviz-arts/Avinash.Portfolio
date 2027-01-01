@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798820914819,
+  "updatedAt": 1798822035737,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -369,7 +369,7 @@
       "role": "Content Designer",
       "studio": "Lycus Studios· Indie Title - Holy Fraud",
       "location": "Puducherry, India",
-      "description": "Assisted with initial creative planning and exploration of game ideas.",
+      "description": "Assisted with initial creative planning and exploration of game ideas and represented the game @IGDC 2026",
       "achievements": [
         "Contributed to the initial stages of game development, assisting with concept development, brainstorming, and early game-design discussions.",
         "Represented the company at gaming industry events, exhibitions, and networking opportunities."
@@ -404,7 +404,7 @@
       "location": "Puducherry, India",
       "description": "Collaborated on improving scenes through lighting, environment composition,\nand visual problem-solving, ensuring the final presentation and creative direction.",
       "achievements": [
-        "Designed and implemented real-time asset and environment lighting setups across Unreal Engine, Unity, and Roblox to establish scene mood, player readability, and visual composition.",
+        "Designed and implemented real-time asset and environment lighting setups across Unreal Engine, Unreal Engine 5, and Roblox to establish scene mood, player readability, and visual composition.",
         "Created and refined game environments through set dressing and lighting to strengthen the overall artistic vision and player experience."
       ],
       "techStack": [
