@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798818118984,
+  "updatedAt": 1798818124708,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -353,7 +353,7 @@
         "Designed diegetic lighting wayfinding architecture where contrast and warmth subconsciously guide player orientation, eliminating HUD clutter while guarding 60 FPS console frametimes."
       ],
       "techStack": [
-        "Unreal Engine 5.4",
+        "Unreal Engine 5",
         "Early Game Designs",
         "Combat Pacing",
         "Lumen GI",
