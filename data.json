@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813622235,
+  "updatedAt": 1798813663497,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -213,7 +213,7 @@
     "workShowAbSlider": true,
     "workShowLevelDesign": true,
     "aboutShowPortrait": true,
-    "aboutShowPhilosophy": true,
+    "aboutShowPhilosophy": false,
     "aboutShowTools": true,
     "aboutShowStats": true,
     "aboutShowTimeline": true,
