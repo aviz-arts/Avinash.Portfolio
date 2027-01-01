@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813851785,
+  "updatedAt": 1798813874731,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -412,7 +412,7 @@
     {
       "id": "milestone-4",
       "year": "2020 - 2024",
-      "role": "Junior Game Designer & Technical Prototyper",
+      "role": "Junior Game & Narrative Designer",
       "studio": "PixelForge Interactive · Indie Action Title",
       "location": "India",
       "description": "Prototyped core game mechanics, camera feel, and physical blockouts.",
