@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798819901515,
+  "updatedAt": 1798819967610,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -388,7 +388,7 @@
       "role": "Unreal Lighting Artist",
       "studio": "Techartlance · Lighting and Unreal Artist",
       "location": "Puducherry, India",
-      "description": "Specialized in 3D arena spatial topology, cover height metrics, and multiplayer competitive balance.",
+      "description": "Collaborated on improving scenes through lighting, environment composition,\nand visual problem-solving, ensuring the final presentation and creative direction.",
       "achievements": [
         "Designed and implemented real-time asset and environment lighting setups across Unreal Engine, Unity, and Roblox to establish scene mood, player readability, and visual composition.",
         "Created and refined game environments through set dressing and lighting to strengthen the overall artistic vision and player experience."
