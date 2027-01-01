@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798814094433,
+  "updatedAt": 1798814097129,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -418,8 +418,7 @@
       "description": "Prototyped core game mechanics, missions, and narratives.",
       "achievements": [
         "Iterated on character jump curves, camera shake impulse responses, and tactile impact frames.",
-        "Presented the Title @IGDC 2023 and gathered player reviews.",
-        ""
+        "Presented the Title @IGDC 2023 and gathered player reviews."
       ],
       "techStack": [
         "Unreal Engine 4",
