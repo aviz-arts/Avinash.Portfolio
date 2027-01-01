@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798828144997,
+  "updatedAt": 1798828196467,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -363,7 +363,7 @@
       },
       {
         "id": "level-card-3",
-        "title": "Lighting-Driven Diegetic Wayfinding",
+        "title": "Lighting",
         "description": "Leveraging my passion for lighting to reinforce game design goals: subconscious focal beacons, silhouette contrast for threat identification, and zero-HUD spatial navigation that keeps players immersed.",
         "tag": "Diegetic Guidance · 94% Unassisted Flow",
         "icon": "sparkles"
