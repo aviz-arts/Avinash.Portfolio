@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813816916,
+  "updatedAt": 1798813851785,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -411,7 +411,7 @@
     },
     {
       "id": "milestone-4",
-      "year": "2018 — 2020",
+      "year": "2020 - 2024",
       "role": "Junior Game Designer & Technical Prototyper",
       "studio": "PixelForge Interactive · Indie Action Title",
       "location": "India",
