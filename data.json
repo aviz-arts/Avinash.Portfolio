@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798816191105,
+  "updatedAt": 1798816212668,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -344,7 +344,7 @@
       "id": "milestone-1",
       "year": "2026",
       "role": "Content Designer",
-      "studio": "Vertex Interactive · AAA Sci-Fi Action Title",
+      "studio": "Lycus Studios· AAA Sci-Fi Action Title",
       "location": "Puducherry, India",
       "description": "Leading the core gameplay experience, player mechanics, and cinematic lighting vision for an unannounced Unreal Engine 5 title.",
       "achievements": [
