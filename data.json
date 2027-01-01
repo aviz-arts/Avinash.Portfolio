@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798818165350,
+  "updatedAt": 1798818168417,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -375,7 +375,6 @@
       "techStack": [
         "Level Architecture",
         "3-Lane Topology",
-        "Cover Balancing",
         "Unreal Engine 5",
         "VSM",
         "DaVinci Resolve"
