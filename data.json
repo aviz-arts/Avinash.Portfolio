@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798813806786,
+  "updatedAt": 1798813816916,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -334,7 +334,7 @@
         "id": "about-stat-1798813779550",
         "value": "1+ Years",
         "label": "Lighting Exp",
-        "detail": "Production specification"
+        "detail": "Unreal Engine"
       }
     ]
   },
