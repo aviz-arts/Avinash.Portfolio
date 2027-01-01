@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1798727914973,
+  "updatedAt": 1798813622235,
   "projects": [
     {
       "id": "project-1798722297934",
@@ -157,7 +157,7 @@
     "studioDescription": "Take the director's chair in my lighting passion lab. Adjust key light angles, tweak sky bounce, toggle between PBR Lit and Clay passes, and inspect how light sculpts spatial geometry and player sightlines in real time.",
     "studioModesBadge": "Modes: PBR · Clay · Normals · Wireframe",
     "worksKicker": "Portfolio · Case Studies",
-    "worksHeadline": "Game Design Works & Lighting Case Studies",
+    "worksHeadline": "Game Design & Lighting Works",
     "reelsKicker": "Cinematics & Dynamic Passes",
     "reelsHeadline": "Cinematic Video Reels & Pass Isolation",
     "reelsDescription": "Inspect motion pacing and high-frequency light interactions. Use the A/B slider below to dissect how indirect diffuse bounce elevates raw greybox models into cinematic worlds.",
